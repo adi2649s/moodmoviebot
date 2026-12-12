@@ -447,7 +447,7 @@ SECURITY_HEADERS = {
         "default-src 'self'; "
         "script-src 'self' https://accounts.google.com/gsi/client; "
         "style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; "
-        "img-src 'self' data: https://image.tmdb.org https://images.metahub.space https://live.metahub.space https://m.media-amazon.com https://static.tvmaze.com https://upload.wikimedia.org https://*.googleusercontent.com; "
+        "img-src 'self' data: https://image.tmdb.org https://images.metahub.space https://live.metahub.space https://m.media-amazon.com https://static.tvmaze.com https://s4.anilist.co https://upload.wikimedia.org https://*.googleusercontent.com; "
         "frame-src https://www.youtube-nocookie.com https://accounts.google.com https:; "
         "connect-src 'self' https://accounts.google.com https://en.wikipedia.org https://api.tvmaze.com; "
         "font-src 'self'; "

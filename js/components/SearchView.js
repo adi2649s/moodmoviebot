@@ -41,7 +41,7 @@ export function SearchView({ initialQuery = "", initialType = "all", initialGenr
 
   const filteredResults = useMemo(() => {
     if (genreFilter === "All") return results;
-    if (genreFilter === "Anime") return results.filter((item) => isAnimeTitle(item));
+    if (genreFilter === "Anime") return results.filter((item) => (Array.isArray(item.genres) && item.genres.includes("Anime")) || isAnimeTitle(item));
     return results.filter((item) => Array.isArray(item.genres) && item.genres.includes(genreFilter));
   }, [results, genreFilter]);
 
