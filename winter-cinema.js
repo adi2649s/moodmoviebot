@@ -326,13 +326,13 @@
     function riseOffset() {
       return smoothRise * Math.round(height * 0.18);
     }
-    function carveSegment(x0, y0, x1, y1) {
+    function carveSegment(x0, y0, x1, y1, radiusScale = 1) {
       const dx = x1 - x0;
       const dy = y1 - y0;
       const dist = Math.hypot(dx, dy);
       const steps = Math.max(1, Math.ceil(dist / 6));
       const speedBoost = clamp(dist / 16, 0, 1.4);
-      const radius = 32 + speedBoost * 10;
+      const radius = (32 + speedBoost * 10) * radiusScale;
       const cRadius = Math.ceil(radius / STEP);
       const lift = riseOffset();
       let cleared = 0;
@@ -351,7 +351,7 @@
           const curH = heights[c];
           if (curH <= 0.2) continue;
           const surfY = height - Math.min(height - 3, curH + lift);
-          if (sy < surfY - 24) continue;
+          if (sy < surfY - 28 * radiusScale) continue;
           const scoop = Math.min(curH, (16 + speedBoost * 16) * falloff);
           heights[c] = Math.max(0, curH - scoop);
           cleared += scoop;
@@ -555,20 +555,22 @@
         previous = 0;
       }
     }
-    function updatePointer(event) {
-      if (!running && event.type === "pointermove") return;
+    let touchCarvingId = null;
+    let touchDrawScheduled = false;
+    function carveAt(clientX, clientY, isTouch) {
       if (document.body.classList.contains("is-subview")) {
         pointerActive = false;
-        return;
+        return false;
       }
       const rect = canvas.getBoundingClientRect();
-      if (!rect.width || !rect.height) return;
-      if (event.clientY < rect.top - 10 || event.clientY > rect.bottom + 4) {
+      if (!rect.width || !rect.height) return false;
+      const topMargin = isTouch ? 28 : 10;
+      if (clientY < rect.top - topMargin || clientY > rect.bottom + 12) {
         pointerActive = false;
-        return;
+        return false;
       }
-      const nextX = clamp(event.clientX - rect.left, 0, width);
-      const nextY = clamp(event.clientY - rect.top, 0, height);
+      const nextX = clamp(clientX - rect.left, 0, width);
+      const nextY = clamp(clientY - rect.top, 0, height);
       if (!pointerActive) {
         lastPx = nextX;
         lastPy = nextY;
@@ -576,10 +578,50 @@
       pointerActive = true;
       px = nextX;
       py = nextY;
-      carveSegment(lastPx, lastPy, px, py);
+      carveSegment(lastPx, lastPy, px, py, isTouch ? 1.35 : 1);
       lastPx = px;
       lastPy = py;
-      if (!running) draw();
+      if (!running && !touchDrawScheduled) {
+        touchDrawScheduled = true;
+        requestAnimationFrame(() => {
+          touchDrawScheduled = false;
+          draw();
+        });
+      }
+      return true;
+    }
+    function updatePointer(event) {
+      if (event.pointerType === "touch") return;
+      if (!running && event.type === "pointermove") return;
+      carveAt(event.clientX, event.clientY, false);
+    }
+    function onTouchStart(event) {
+      if (!event.changedTouches?.length) return;
+      const t = event.changedTouches[0];
+      if (carveAt(t.clientX, t.clientY, true)) {
+        touchCarvingId = t.identifier;
+      }
+    }
+    function onTouchMove(event) {
+      if (!event.touches?.length) return;
+      let t = null;
+      for (let i = 0; i < event.touches.length; i++) {
+        if (touchCarvingId === null || event.touches[i].identifier === touchCarvingId) {
+          t = event.touches[i];
+          break;
+        }
+      }
+      if (!t) return;
+      const hit = carveAt(t.clientX, t.clientY, true);
+      if (hit && touchCarvingId !== null && event.cancelable) {
+        event.preventDefault();
+      } else if (!hit) {
+        touchCarvingId = null;
+      }
+    }
+    function onTouchEnd() {
+      touchCarvingId = null;
+      pointerActive = false;
     }
     function clearPointer() {
       pointerActive = false;
@@ -611,6 +653,10 @@
     theme.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
     window.addEventListener("pointerdown", updatePointer, { passive: true });
     window.addEventListener("pointermove", updatePointer, { passive: true });
+    window.addEventListener("touchstart", onTouchStart, { passive: true });
+    window.addEventListener("touchmove", onTouchMove, { passive: false });
+    window.addEventListener("touchend", onTouchEnd, { passive: true });
+    window.addEventListener("touchcancel", onTouchEnd, { passive: true });
     window.addEventListener("blur", clearPointer);
     const onResize = () => resize();
     window.addEventListener("scroll", onScroll, { passive: true });
@@ -627,6 +673,10 @@
         bankSize?.disconnect();
         window.removeEventListener("pointerdown", updatePointer);
         window.removeEventListener("pointermove", updatePointer);
+        window.removeEventListener("touchstart", onTouchStart);
+        window.removeEventListener("touchmove", onTouchMove);
+        window.removeEventListener("touchend", onTouchEnd);
+        window.removeEventListener("touchcancel", onTouchEnd);
         window.removeEventListener("blur", clearPointer);
         window.removeEventListener("scroll", onScroll);
         window.removeEventListener("resize", onResize);
@@ -901,11 +951,13 @@
     });
 
     stage.addEventListener("pointerdown", (event) => {
+      if (event.pointerType === "touch") return;
       if (!event.isPrimary || event.button !== 0 || list.length < 2) return;
       drag = { id: event.pointerId, x: event.clientX, y: event.clientY, start: position, active: false };
       restartIdle();
     });
     stage.addEventListener("pointermove", (event) => {
+      if (event.pointerType === "touch") return;
       if (!drag || drag.id !== event.pointerId) return;
       const dx = event.clientX - drag.x;
       const dy = event.clientY - drag.y;
@@ -928,6 +980,7 @@
       }
     });
     function release(event, cancelled) {
+      if (event.pointerType === "touch") return;
       if (!drag || drag.id !== event.pointerId) return;
       if (dragFrame) { cancelAnimationFrame(dragFrame); dragFrame = 0; }
       const gesture = drag;
@@ -950,6 +1003,68 @@
     window.addEventListener("pointerup", (event) => release(event, false));
     window.addEventListener("pointercancel", (event) => release(event, true));
     stage.addEventListener("lostpointercapture", (event) => release(event, true));
+
+    let touchDrag = null;
+    stage.addEventListener("touchstart", (event) => {
+      if (list.length < 2 || event.touches.length !== 1) { touchDrag = null; return; }
+      const t = event.touches[0];
+      touchDrag = { id: t.identifier, x: t.clientX, y: t.clientY, start: position, active: false };
+      restartIdle();
+    }, { passive: true });
+    stage.addEventListener("touchmove", (event) => {
+      if (!touchDrag || !event.touches.length) return;
+      let t = null;
+      for (let i = 0; i < event.touches.length; i++) {
+        if (event.touches[i].identifier === touchDrag.id) { t = event.touches[i]; break; }
+      }
+      if (!t) return;
+      const dx = t.clientX - touchDrag.x;
+      const dy = t.clientY - touchDrag.y;
+      if (!touchDrag.active) {
+        if (Math.max(Math.abs(dx), Math.abs(dy)) < 6) return;
+        if (Math.abs(dy) > Math.abs(dx) * 1.25) { touchDrag = null; restartIdle(); return; }
+        cancelSpin();
+        touchDrag.start = position;
+        touchDrag.active = true;
+        stage.dataset.dragging = "true";
+      }
+      if (event.cancelable) event.preventDefault();
+      position = touchDrag.start - dx / Math.max(55, stride);
+      dragLean = clamp(-dx / width, -.13, .13);
+      if (!reduced.matches && !dragFrame) {
+        dragFrame = requestAnimationFrame(() => {
+          dragFrame = 0;
+          if (touchDrag) render(dragLean);
+        });
+      }
+    }, { passive: false });
+    function finishTouch(event, cancelled) {
+      if (!touchDrag) return;
+      const gesture = touchDrag;
+      touchDrag = null;
+      if (dragFrame) { cancelAnimationFrame(dragFrame); dragFrame = 0; }
+      delete stage.dataset.dragging;
+      if (gesture.active) {
+        suppressClickUntil = performance.now() + 420;
+        let endX = gesture.x;
+        const changed = event.changedTouches;
+        if (changed) {
+          for (let i = 0; i < changed.length; i++) {
+            if (changed[i].identifier === gesture.id) { endX = changed[i].clientX; break; }
+          }
+        }
+        if (cancelled) settle(goal, true);
+        else {
+          const dx = endX - gesture.x;
+          let landing = Math.round(position);
+          if (landing === goal && Math.abs(dx) > 22) landing = goal - Math.sign(dx);
+          choose(landing, true);
+        }
+      }
+      restartIdle();
+    }
+    stage.addEventListener("touchend", (event) => finishTouch(event, false), { passive: true });
+    stage.addEventListener("touchcancel", (event) => finishTouch(event, true), { passive: true });
     reel.addEventListener("pointerenter", (event) => { if (event.pointerType !== "touch") { hovered = true; restartIdle(); } });
     reel.addEventListener("pointerleave", () => { hovered = false; restartIdle(); });
     reel.addEventListener("focusin", restartIdle);

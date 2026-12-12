@@ -96,9 +96,10 @@
   :root { --nav-fill: var(--glass-nav); --panel-fill: var(--glass-panel); }
 }
 *, *::before, *::after { box-sizing: border-box; }
-html { min-width: 0; scroll-behavior: smooth; scroll-padding-top: calc(var(--header-height) + 16px); }
+html { min-width: 0; overflow-x: clip; scroll-behavior: smooth; scroll-padding-top: calc(var(--header-height) + 16px); }
 body {
   margin: 0;
+  overflow-x: clip;
   background: var(--canvas);
   color: var(--ink);
   font: 400 var(--text-body)/1.55 var(--font);
@@ -749,23 +750,35 @@ button:not(:disabled):active, .action:active, .solid-button:not(:disabled):activ
   .hero-chat-launch { min-height: 48px; margin-top: var(--s5); }
   .exhibit-detail { padding: 8px 14px; }
 }
+@media (max-width: 850px) {
+  .donate-header-btn {
+    position: absolute;
+    right: 0;
+    bottom: 6px;
+    min-height: 40px;
+    height: 40px;
+    padding: 0 13px;
+    font-size: 13px;
+  }
+}
 @media (max-width: 600px) {
   :root { --gutter: 16px; --header-height: 62px; --section-space: 36px; --panel-inset: 0px; --panel-radius: 0px; --panel-pad: 18px; --shelf-gap: 14px; --text-heading: 26px; --text-film: clamp(26px,7.2vw,41px); }
   .header-inner { gap: var(--s2); }
-  .brand { gap: 6px; font-size: 21px; }
-  .brand-mark { width: 30px; height: 30px; }
-  .main-nav { margin: 0 0 0 auto; }
-  .nav-action { width: 44px; min-height: 44px; padding: 0; }
-  .nav-action .od-icon { --od-icon-size: 19px; }
+  .brand { gap: 6px; font-size: 19px; }
+  .brand-mark { width: 28px; height: 28px; }
+  .main-nav { margin: 0 0 0 auto; gap: 2px; }
+  .nav-action { width: 40px; min-height: 40px; padding: 0; }
+  .nav-action .od-icon { --od-icon-size: 18px; }
   .main-nav .discover-nav, .nav-label, .fav-count { display: none; }
-  .header-tools { gap: var(--u); }
-  .theme-switch { justify-content: center; width: 44px; height: 44px; border: 0; background: transparent; }
-  .theme-half { width: 32px; height: 32px; }
+  .header-tools { gap: 4px; }
+  .settings-btn { width: 38px; height: 38px; }
+  .theme-switch { justify-content: center; width: 38px; height: 38px; border: 0; background: transparent; }
+  .theme-half { width: 30px; height: 30px; }
   .theme-day, :root[data-theme="light"] .theme-night { display: none; }
   :root[data-theme="light"] .theme-day { display: grid; }
-  .profile-open { justify-content: center; min-width: 44px; min-height: 44px; }
+  .profile-open { justify-content: center; min-width: 38px; min-height: 38px; }
   .profile-open > .od-icon { display: none; }
-  .avatar { width: 32px; height: 32px; }
+  .avatar { width: 30px; height: 30px; }
   .recommendation > .section-bar { align-items: flex-start; gap: var(--s3); }
   .feature { grid-template-columns: minmax(84px,31%) minmax(0,1fr); gap: var(--s5) var(--s4); min-height: 0; padding: clamp(16px,4.6vw,24px); }
   .feature::after { background: linear-gradient(90deg,rgb(20 19 23 / 76%),rgb(23 21 26 / 90%)),linear-gradient(0deg,#151519,transparent 75%); }
@@ -808,9 +821,10 @@ button:not(:disabled):active, .action:active, .solid-button:not(:disabled):activ
   .shelf-context { max-width: 28ch; }
 }
 @media (max-width: 380px) {
-  .brand { font-size: 19px; }
-  .header-inner, .header-tools { gap: 4px; }
-  .donate-header-btn { min-height: 34px; padding: 0 10px; font-size: 11.5px; gap: 5px; }
+  .brand { font-size: 17.5px; }
+  .header-inner, .header-tools { gap: 2px; }
+  .nav-action, .settings-btn, .theme-switch, .profile-open { width: 36px; min-width: 36px; height: 36px; min-height: 36px; }
+  .donate-header-btn { min-height: 38px; height: 38px; padding: 0 11px; font-size: 12px; gap: 5px; }
   .donate-header-btn .od-icon { --od-icon-size: 14px; }
   .action { padding-inline: 10px; }
   .trailer-word { display: none; }

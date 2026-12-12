@@ -184,15 +184,25 @@
     display: flex;
     position: absolute;
     left: 0;
-    right: 0;
+    right: 162px;
     bottom: 6px;
     width: auto;
-    height: 42px;
+    height: 40px;
   }
   .search-suggest {
-    right: 0;
-    width: 100%;
+    right: -162px;
+    width: calc(100% + 162px);
     max-height: min(62vh, 460px);
     transform-origin: top center;
+  }
+}
+@media (max-width: 380px) {
+  .header-search {
+    right: 142px;
+    height: 38px;
+  }
+  .search-suggest {
+    right: -142px;
+    width: calc(100% + 142px);
   }
 }
