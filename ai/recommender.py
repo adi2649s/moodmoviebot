@@ -130,6 +130,14 @@ def recommend_for_user(
 
     tfidf_sims = np.asarray(story_matrix.dot(user_vec)).ravel()
 
+    # Genre rarity IDF so niche genres (Sci-Fi, Mystery, Crime) carry more weight than broad Drama/Comedy
+    total_docs = max(1, len(catalog_slim))
+    genre_df: Counter[str] = Counter()
+    for it in catalog_slim:
+        for g in set(it.get("genres") or []):
+            genre_df[str(g)] += 1
+    genre_idf = {g: math.log((total_docs + 1) / (df + 0.5)) for g, df in genre_df.items()}
+
     # Learned genre, mood, and story-preference distributions
     genre_weights: Counter[str] = Counter()
     mood_weights: Counter[str] = Counter()
@@ -137,15 +145,16 @@ def recommend_for_user(
     for idx, w_val in weights_by_idx.items():
         it = catalog_slim[idx]
         for g in it.get("genres") or []:
-            genre_weights[str(g)] += w_val
+            genre_weights[str(g)] += w_val * genre_idf.get(str(g), 1.0)
         for m in it.get("moods") or []:
             mood_weights[str(m)] += w_val
         for p in it.get("preferences") or []:
             pref_weights[str(p)] += w_val
 
-    max_genre = max(genre_weights.values()) if genre_weights else 1.0
-    max_mood = max(mood_weights.values()) if mood_weights else 1.0
-    max_pref = max(pref_weights.values()) if pref_weights else 1.0
+    top_user_genres = {g for g, _ in genre_weights.most_common(4)}
+    top_user_genre_sum = sum(genre_weights[g] for g in top_user_genres) or 1.0
+    mood_sum = sum(mood_weights.values()) or 1.0
+    pref_sum = sum(pref_weights.values()) or 1.0
 
     # Find each candidate's closest seed title for clear attribution
     seed_sim_matrix = (story_matrix @ sub_mat.T).toarray() if len(seed_indices) else None
@@ -156,26 +165,29 @@ def recommend_for_user(
         if i in seen_set:
             continue
         cos_val = max(0.0, float(tfidf_sims[i]))
-        item_genres = item.get("genres") or []
-        item_moods = item.get("moods") or []
-        item_prefs = item.get("preferences") or []
+        item_genres = set(str(g) for g in (item.get("genres") or []))
+        item_moods = set(str(m) for m in (item.get("moods") or []))
+        item_prefs = set(str(p) for p in (item.get("preferences") or []))
 
-        g_score = (
-            sum(genre_weights.get(str(g), 0.0) for g in item_genres) / (max(1, len(item_genres)) * max_genre)
-            if item_genres and genre_weights else 0.0
-        )
-        m_score = (
-            sum(mood_weights.get(str(m), 0.0) for m in item_moods) / (max(1, len(item_moods)) * max_mood)
-            if item_moods and mood_weights else 0.0
-        )
-        p_score = (
-            sum(pref_weights.get(str(p), 0.0) for p in item_prefs) / (max(1, len(item_prefs)) * max_pref)
-            if item_prefs and pref_weights else 0.0
-        )
-        rating_val = float(item.get("rating") or 6.5) / 10.0
+        # Weighted Jaccard over user's learned top genres so 1-tag daytime shows don't game the score
+        shared_g = item_genres & top_user_genres
+        if not shared_g and cos_val < 0.08:
+            continue
+        shared_gw = sum(genre_weights.get(g, 0.0) for g in shared_g)
+        extra_gw = sum(genre_idf.get(g, 1.0) * 0.4 for g in (item_genres - top_user_genres))
+        g_score = shared_gw / (top_user_genre_sum + extra_gw) if top_user_genre_sum else 0.0
 
-        score = 0.52 * cos_val + 0.24 * g_score + 0.12 * m_score + 0.06 * p_score + 0.06 * rating_val
-        if score <= 0.08:
+        m_score = sum(mood_weights.get(m, 0.0) for m in item_moods) / mood_sum if item_moods and mood_weights else 0.0
+        p_score = sum(pref_weights.get(p, 0.0) for p in item_prefs) / pref_sum if item_prefs and pref_weights else 0.0
+        plot_signal = min(1.0, cos_val * 2.8)
+        if plot_signal < 0.08 and g_score < 0.35:
+            continue
+
+        plot_len_factor = 0.55 if len(str(item.get("plot") or "")) < 45 else 1.0
+        rating_val = max(0.0, min(1.0, (float(item.get("rating") or 6.5) - 4.0) / 6.0))
+
+        score = (0.58 * plot_signal + 0.24 * g_score + 0.08 * m_score + 0.04 * p_score + 0.06 * rating_val) * plot_len_factor
+        if score <= 0.10:
             continue
         candidates.append((score, i, cos_val, g_score))
 

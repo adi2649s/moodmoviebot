@@ -475,15 +475,16 @@ export function getPersonalizedRecommendations({ watched = [], favorites = [], l
     for (const [token, val] of entry.vector) {
       userVec.set(token, (userVec.get(token) || 0) + val * invNorm);
     }
-    for (const g of entry.genres) genreWeights.set(g, (genreWeights.get(g) || 0) + w);
+    for (const g of entry.genres) genreWeights.set(g, (genreWeights.get(g) || 0) + w * genreWeight(g));
     for (const m of entry.moods) moodWeights.set(m, (moodWeights.get(m) || 0) + w);
   }
 
   let uSq = 0;
   for (const val of userVec.values()) uSq += val * val;
   const uNorm = Math.sqrt(uSq) || 1;
-  const maxG = Math.max(1e-6, ...genreWeights.values());
-  const maxM = Math.max(1e-6, ...moodWeights.values());
+  const topGenresSet = new Set([...genreWeights.entries()].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([g]) => g));
+  const topGenreSum = [...topGenresSet].reduce((acc, g) => acc + (genreWeights.get(g) || 0), 0) || 1;
+  const moodSum = [...moodWeights.values()].reduce((a, b) => a + b, 0) || 1;
 
   const seenSet = new Set(seedWeights.keys());
   const seedList = [...seedWeights.entries()];
@@ -497,14 +498,17 @@ export function getPersonalizedRecommendations({ watched = [], favorites = [], l
       if (uVal) dot += val * uVal;
     }
     const cosine = dot / ((entry.norm || 1) * uNorm);
-    const gScore = entry.genres.length
-      ? entry.genres.reduce((acc, g) => acc + (genreWeights.get(g) || 0), 0) / (entry.genres.length * maxG)
-      : 0;
-    const mScore = entry.moods.length
-      ? entry.moods.reduce((acc, m) => acc + (moodWeights.get(m) || 0), 0) / (entry.moods.length * maxM)
-      : 0;
-    const score = cosine * 0.56 + gScore * 0.24 + mScore * 0.14 + (entry.rating / 10) * 0.06;
-    if (score <= 0.08) continue;
+    const sharedGenres = entry.genres.filter((g) => topGenresSet.has(g));
+    if (!sharedGenres.length && cosine < 0.08) continue;
+    const sharedGw = sharedGenres.reduce((acc, g) => acc + (genreWeights.get(g) || 0), 0);
+    const extraGw = entry.genres.filter((g) => !topGenresSet.has(g)).reduce((acc, g) => acc + genreWeight(g) * 0.4, 0);
+    const gScore = sharedGw / (topGenreSum + extraGw);
+    const mScore = entry.moods.reduce((acc, m) => acc + (moodWeights.get(m) || 0), 0) / moodSum;
+    const plotSignal = Math.min(1, cosine * 2.8);
+    if (plotSignal < 0.08 && gScore < 0.35) continue;
+    const ratingVal = Math.max(0, Math.min(1, ((entry.rating || 6.5) - 4) / 6));
+    const score = plotSignal * 0.58 + gScore * 0.24 + mScore * 0.12 + ratingVal * 0.06;
+    if (score <= 0.10) continue;
     candidates.push({ entry, score });
   }
 
