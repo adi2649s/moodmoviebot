@@ -566,7 +566,8 @@ button:not(:disabled):active, .action:active, .solid-button:not(:disabled):activ
 .tile-rating .od-icon { --od-icon-size: 13px; color: var(--gold); }
 #no-similar { color: var(--muted); }
 .site-footer { position: relative; border-top: 1px solid var(--line); }
-.footer-inner { position: relative; z-index: 2; display: flex; align-items: center; justify-content: center; gap: var(--s4); padding-block: var(--s7) calc(var(--s7) + 24px); color: var(--subtle); font-size: var(--text-small); }
+.footer-inner { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: var(--s3); padding-block: var(--s7) calc(var(--s7) + 32px); color: var(--subtle); font-size: var(--text-small); }
+.footer-disclaimer { margin: 0; max-width: 64ch; font-size: var(--text-small); line-height: 1.5; color: var(--subtle); }
 .footer-link { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 8px 20px; border: 1px solid var(--control-line); border-radius: var(--radius-pill); background: var(--surface); font-family: var(--typewriter); font-size: var(--text-small); font-weight: 700; color: var(--ink); transition: border-color var(--fast), background-color var(--fast), color var(--fast); }
 .footer-link:hover { border-color: var(--brand); background: var(--surface-up); color: var(--ink); }
 .about-dialog { width: min(520px, calc(100% - 32px)); }
