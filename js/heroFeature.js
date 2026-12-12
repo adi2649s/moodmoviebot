@@ -5,7 +5,8 @@
   "use strict";
 
   const API = "https://en.wikipedia.org/w/api.php";
-  const CACHE_KEY = "moodmovie.cast.v1";
+  const TVMAZE_API = "https://api.tvmaze.com/singlesearch/shows";
+  const CACHE_KEY = "moodmovie.cast.v2";
   const CACHE_TTL = 1000 * 60 * 60 * 24 * 14;
   const MAX_CAST = 5;
   const MAX_ENTRIES = 220;
@@ -73,32 +74,36 @@
 
   function parseStarring(wikitext) {
     const match = String(wikitext || "").match(
-      /\|\s*starring\s*=\s*([\s\S]*?)(?=\n\s*\|\s*[a-zA-Z_]+\s*=|\n\}\})/
+      /\|\s*(?:starring|voices)\s*=\s*([\s\S]*?)(?=\n\s*\|\s*[\w -]+\s*=|\n\s*\}\})/i
     );
     if (!match) return [];
 
     const block = match[1];
-    const names = [];
-    const add = (name) => {
-      const clean = cleanName(name).replace(/\s*\([^)]*\)$/, "").trim();
-      if (!clean || /^(plainlist|flatlist|ubl|unbulleted list|starring)$/i.test(clean)) return;
+    const entries = [];
+    const add = (displayName, wikiTitle) => {
+      const clean = cleanName(displayName).replace(/\s*\([^)]*\)$/, "").trim();
+      if (!clean || /^(plainlist|flatlist|ubl|unbulleted list|hlist|starring|voices)$/i.test(clean)) return;
       if (clean.length > 42) return;
-      if (!names.some((existing) => existing.toLowerCase() === clean.toLowerCase())) names.push(clean);
+      if (!entries.some((existing) => existing.name.toLowerCase() === clean.toLowerCase())) {
+        entries.push({ name: clean, wikiTitle: cleanName(wikiTitle || clean) || clean });
+      }
     };
 
     const link = /\[\[([^\]|#]+)(?:\|([^\]]+))?\]\]/g;
     let found;
-    while ((found = link.exec(block))) add(found[2] || found[1]);
+    while ((found = link.exec(block))) add(found[2] || found[1], found[1]);
 
-    if (!names.length) {
+    if (!entries.length) {
       block
+        .replace(/^\{\{\s*(?:plainlist|flatlist|ubl|unbulleted list|hlist)\s*\|?/i, "")
+        .replace(/\}\}\s*$/, "")
         .split(/<br\s*\/?>|[\n*]/i)
         .map(cleanName)
         .filter(Boolean)
-        .forEach(add);
+        .forEach((name) => add(name, name));
     }
 
-    return names.slice(0, MAX_CAST);
+    return entries.slice(0, MAX_CAST);
   }
 
   function applyAliases(names, query) {
@@ -122,8 +127,9 @@
       const data = await wiki({
         action: "query",
         prop: "pageimages",
+        piprop: "thumbnail",
         titles: names.join("|"),
-        pithumbsize: 128,
+        pithumbsize: 160,
         pilimit: "max",
         redirects: 1
       });
@@ -141,6 +147,28 @@
       return portraits;
     } catch {
       return {};
+    }
+  }
+
+  async function loadFromTVmaze(movie) {
+    try {
+      const url = `${TVMAZE_API}?q=${encodeURIComponent(movie.title)}&embed=cast`;
+      const show = await withTimeout(url, 4500);
+      const castRows = show?._embedded?.cast;
+      if (!Array.isArray(castRows) || !castRows.length) return [];
+      const seen = new Set();
+      const out = [];
+      for (const row of castRows) {
+        const name = cleanName(row?.person?.name);
+        if (!name || seen.has(name.toLowerCase())) continue;
+        seen.add(name.toLowerCase());
+        const image = row?.person?.image?.medium || row?.person?.image?.original || "";
+        out.push({ name, image });
+        if (out.length >= MAX_CAST) break;
+      }
+      return out;
+    } catch {
+      return [];
     }
   }
 
@@ -185,13 +213,38 @@
       }
     }
 
-    const names = parseStarring(wikitext);
-    if (!names.length) return { cast: [], ok: Boolean(wikitext) };
-    const portraits = await fetchPortraits(names);
-    return {
-      cast: names.map((name) => ({ name, image: portraits[name] || "" })),
-      ok: true
-    };
+    const entries = parseStarring(wikitext);
+    let cast = [];
+    if (entries.length) {
+      const lookupTitles = entries.map((entry) => entry.wikiTitle);
+      const portraits = await fetchPortraits(lookupTitles);
+      cast = entries.map((entry) => ({
+        name: entry.name,
+        image: portraits[entry.wikiTitle] || portraits[entry.name] || ""
+      }));
+    }
+
+    const hasImages = cast.some((person) => Boolean(person.image));
+    if ((!cast.length || !hasImages) && movie.type === "tv") {
+      const tvCast = await loadFromTVmaze(movie);
+      if (tvCast.length) {
+        if (!cast.length) {
+          cast = tvCast;
+        } else {
+          const tvImages = new Map(tvCast.map((p) => [p.name.toLowerCase(), p.image]));
+          cast = cast.map((person) => ({
+            name: person.name,
+            image: person.image || tvImages.get(person.name.toLowerCase()) || ""
+          }));
+          if (!cast.some((p) => Boolean(p.image)) && tvCast.some((p) => Boolean(p.image))) {
+            cast = tvCast;
+          }
+        }
+      }
+    }
+
+    if (!cast.length) return { cast: [], ok: Boolean(wikitext) };
+    return { cast, ok: true };
   }
 
   function cacheFresh(entry) {
@@ -250,8 +303,9 @@
       const img = document.createElement("img");
       img.src = person.image;
       img.alt = "";
-      img.loading = "lazy";
+      img.loading = "eager";
       img.decoding = "async";
+      img.referrerPolicy = "no-referrer";
       img.addEventListener("error", () => {
         img.remove();
         avatar.textContent = initials(person.name);
