@@ -120,6 +120,56 @@ body.is-subview #snow-bank-wrap {
   padding-bottom: 6px;
   scroll-snap-type: x proximity;
 }
+.provider-bar-head {
+  margin-bottom: var(--s3);
+}
+.provider-pills {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 14px;
+  -webkit-overflow-scrolling: touch;
+}
+.provider-pills::-webkit-scrollbar {
+  display: none;
+}
+.provider-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  min-height: 38px;
+  padding: 0 15px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--control-line);
+  background: var(--surface);
+  color: var(--muted);
+  font-family: var(--typewriter);
+  font-size: var(--text-small);
+  font-weight: 700;
+  white-space: nowrap;
+  transition: border-color var(--hover-time), background-color var(--hover-time), color var(--hover-time), box-shadow var(--hover-time);
+}
+.provider-pill:hover {
+  border-color: var(--subtle);
+  color: var(--ink);
+  background: var(--surface-up);
+}
+.provider-pill.is-active {
+  border-color: var(--prov-color, var(--brand));
+  background: var(--surface-up);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--prov-color, var(--brand)) 55%, transparent);
+}
+.provider-pill-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--prov-color, var(--brand));
+  flex: none;
+}
 .catalog-rail > * {
   flex: 0 0 176px;
   scroll-snap-align: start;

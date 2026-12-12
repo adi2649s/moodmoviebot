@@ -1,8 +1,9 @@
-import { html, useState, useEffect, useCallback } from "../ui.js";
+import { html, useState, useEffect, useCallback, useMemo } from "../ui.js";
 import { navigate } from "../router.js";
 import { getTrendingTitles, getPopularTitles, getLocalCatalog, findLocalByTmdb } from "../tmdb.js";
 import { getContinueWatching, removeContinueWatching, getWatchSignals } from "../storage.js";
 import { getProvider } from "../providers.js";
+import { STREAMING_PLATFORMS, getTitlesForPlatform } from "../catalogPlatforms.js";
 import { getPersonalizedRecommendations } from "../similarity.js";
 import { PosterCard } from "./PosterCard.js";
 
@@ -19,10 +20,20 @@ function readStoredFavorites() {
 export function HomeDiscoveryExtras() {
   const [continueList, setContinueList] = useState(() => getContinueWatching());
   const [aiRecs, setAiRecs] = useState({ ready: false, tasteSummary: "", items: [] });
+  const [activePlatformId, setActivePlatformId] = useState(STREAMING_PLATFORMS[0].id);
   const [trending, setTrending] = useState([]);
   const [popular, setPopular] = useState([]);
   const [popularType, setPopularType] = useState("all");
   const totalCount = getLocalCatalog().length;
+
+  const activePlatform = useMemo(
+    () => STREAMING_PLATFORMS.find((p) => p.id === activePlatformId) || STREAMING_PLATFORMS[0],
+    [activePlatformId]
+  );
+  const platformTitles = useMemo(
+    () => getTitlesForPlatform(activePlatformId),
+    [activePlatformId]
+  );
 
   const refreshRecommendations = useCallback(async () => {
     const watched = getWatchSignals();
@@ -162,6 +173,39 @@ export function HomeDiscoveryExtras() {
           </div>
         </section>
       ` : null}
+
+      <section class="wrap discovery-band" aria-labelledby="provider-browse-title">
+        <div class="section-bar provider-bar-head">
+          <div>
+            <h2 class="section-title" id="provider-browse-title">Browse by Provider</h2>
+            <p class="server-panel-note">${activePlatform.name} · ${platformTitles.length} featured titles</p>
+          </div>
+        </div>
+        <div class="provider-pills" role="tablist" aria-label="Streaming platforms">
+          ${STREAMING_PLATFORMS.map((p) => html`
+            <button
+              key=${p.id}
+              type="button"
+              role="tab"
+              aria-selected=${String(activePlatformId === p.id)}
+              class=${"provider-pill" + (activePlatformId === p.id ? " is-active" : "")}
+              style=${`--prov-color: ${p.color}`}
+              onClick=${() => setActivePlatformId(p.id)}
+            >
+              <span class="provider-pill-dot" aria-hidden="true"></span>
+              <span>${p.name}</span>
+            </button>
+          `)}
+        </div>
+        <div class="catalog-rail" key=${activePlatformId}>
+          ${platformTitles.map((item) => html`
+            <${PosterCard}
+              key=${`prov:${activePlatformId}:${item.type}:${item.tmdbId}`}
+              item=${item}
+            />
+          `)}
+        </div>
+      </section>
 
       ${trending.length ? html`
         <section class="wrap discovery-band" aria-labelledby="trending-title">

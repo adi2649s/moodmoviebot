@@ -1,0 +1,106 @@
+import { findLocalByTmdb } from "./tmdb.js";
+
+export const STREAMING_PLATFORMS = [
+  {
+    id: "netflix",
+    name: "Netflix",
+    color: "#e50914",
+    keys: [
+      "tv:66732", "tv:70523", "tv:93405", "tv:71446", "tv:119051", "tv:71912",
+      "tv:42009", "tv:94605", "tv:110316", "tv:136283", "tv:69740", "tv:67744",
+      "tv:63351", "tv:60574", "tv:91239", "tv:65494", "tv:154385", "tv:94028",
+      "tv:241259", "tv:249042", "tv:1396", "tv:60059", "tv:61374", "tv:77169",
+      "movie:661374", "movie:492188", "movie:398978", "movie:508965", "movie:579974",
+      "tv:108545", "tv:87739", "tv:96677", "tv:236235"
+    ]
+  },
+  {
+    id: "prime",
+    name: "Amazon Prime Video",
+    color: "#00a8e1",
+    keys: [
+      "tv:76479", "tv:106379", "tv:108978", "tv:95557", "tv:70796", "tv:67070",
+      "tv:84773", "tv:94664", "tv:101352", "tv:84105", "tv:63639", "tv:71915",
+      "tv:86248", "tv:71914", "tv:205715", "tv:118642", "movie:930564", "movie:502033",
+      "movie:334541", "movie:964980", "movie:359410", "movie:843527", "movie:545611", "movie:698948"
+    ]
+  },
+  {
+    id: "disney",
+    name: "Disney+",
+    color: "#3b82f6",
+    keys: [
+      "tv:82856", "tv:83867", "tv:84958", "tv:85271", "tv:114461", "tv:92749",
+      "tv:138502", "movie:299534", "movie:299536", "movie:19995", "movie:76600",
+      "movie:1022789", "movie:150540", "movie:508947", "movie:508442", "movie:508943",
+      "movie:568124", "movie:354912", "movie:1108427", "movie:109445", "tv:456",
+      "tv:40075", "tv:82728", "movie:533535", "movie:447365", "movie:8587"
+    ]
+  },
+  {
+    id: "apple",
+    name: "Apple TV+",
+    color: "#d4d4d8",
+    keys: [
+      "tv:95396", "tv:97546", "tv:93740", "tv:125988", "tv:95480", "tv:87917",
+      "tv:90282", "tv:110382", "tv:136311", "tv:196322", "tv:156933", "tv:199318",
+      "tv:155537", "tv:46518", "movie:466420", "movie:776503", "movie:877817",
+      "movie:726759", "movie:753342", "tv:157367", "tv:198102", "movie:950396",
+      "tv:202411", "tv:218961", "tv:87784"
+    ]
+  },
+  {
+    id: "hulu",
+    name: "Hulu",
+    color: "#1ce783",
+    keys: [
+      "tv:136315", "tv:126308", "tv:107113", "tv:69478", "tv:60622", "tv:125935",
+      "tv:95215", "tv:89905", "tv:83631", "tv:65495", "movie:766507", "movie:587792",
+      "movie:792307", "movie:787752", "tv:48891", "tv:32726", "tv:615",
+      "tv:110695", "tv:122066", "tv:90257", "tv:97645", "tv:93812", "movie:945961"
+    ]
+  },
+  {
+    id: "max",
+    name: "HBO Max",
+    color: "#a855f7",
+    keys: [
+      "tv:76331", "tv:100088", "tv:94997", "tv:1399", "tv:111803", "tv:85552",
+      "tv:87108", "tv:46648", "tv:1398", "tv:1438", "tv:4613", "tv:73107",
+      "tv:124101", "tv:194764", "tv:90228", "movie:438631", "movie:693134",
+      "movie:414906", "movie:346698", "movie:1233413", "movie:155", "movie:27205",
+      "movie:496243", "movie:129", "movie:76341", "movie:786892", "tv:115004"
+    ]
+  },
+  {
+    id: "paramount",
+    name: "Paramount+",
+    color: "#2563eb",
+    keys: [
+      "tv:73586", "tv:118357", "tv:157744", "tv:153312", "tv:113962", "tv:97951",
+      "tv:103516", "tv:52814", "tv:86848", "tv:1405", "movie:361743", "movie:744",
+      "movie:575264", "movie:447332", "movie:98", "movie:558449", "movie:698687",
+      "movie:939243", "movie:157336", "movie:329865", "movie:106646", "movie:493529"
+    ]
+  },
+  {
+    id: "crunchyroll",
+    name: "Crunchyroll",
+    color: "#f47521",
+    keys: [
+      "tv:1429", "tv:95479", "tv:85937", "tv:114410", "movie:1218925", "tv:88803",
+      "tv:127532", "tv:209867", "tv:120089", "tv:37854", "tv:13916", "tv:31911",
+      "tv:46298", "tv:67075", "tv:30991", "movie:372058", "tv:65930"
+    ]
+  }
+];
+
+export function getTitlesForPlatform(platformId) {
+  const platform = STREAMING_PLATFORMS.find((p) => p.id === platformId) || STREAMING_PLATFORMS[0];
+  return platform.keys
+    .map((key) => {
+      const [type, tmdbId] = key.split(":");
+      return findLocalByTmdb(type, tmdbId);
+    })
+    .filter(Boolean);
+}
