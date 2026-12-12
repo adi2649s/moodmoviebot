@@ -11,8 +11,10 @@ unseen recommendations with Maximal Marginal Relevance (MMR) diversity reranking
 from __future__ import annotations
 
 import math
+import re
 import threading
 from collections import Counter
+from datetime import date, datetime
 
 import numpy as np
 
@@ -21,6 +23,115 @@ from ai.companion import get_bundle
 _INDEX_LOCK = threading.Lock()
 _KEY_TO_IDX: dict[tuple[str, str], int] | None = None
 _ID_TO_IDX: dict[str, int] | None = None
+_CONCEPT_SETS: list[set[str]] | None = None
+_CONCEPT_DF: Counter[str] | None = None
+_CONCEPT_LEN: int | None = None
+
+# Mirrors js/release.js so the server never recommends an unreleased title.
+KNOWN_RELEASE_DATES = {
+    ("movie", "1170608"): "2026-12-18",  # Dune: Part Three
+}
+
+
+def _is_upcoming(item: dict) -> bool:
+    if item.get("comingSoon") is True:
+        return True
+    status = str(item.get("status") or "").strip().lower()
+    if status in {"upcoming", "planned", "in production", "post production", "rumored", "announced"}:
+        return True
+    mtype = "tv" if item.get("type") == "tv" else "movie"
+    known = KNOWN_RELEASE_DATES.get((mtype, str(item.get("tmdbId") or "")))
+    release = item.get("releaseDate") or known
+    if release:
+        try:
+            if datetime.fromisoformat(str(release)).date() > date.today():
+                return True
+        except ValueError:
+            pass
+    try:
+        return int(item.get("year") or 0) > date.today().year
+    except (TypeError, ValueError):
+        return False
+
+# Story concepts mirror the browser engine so the server and the instant local
+# fallback rank titles the same way. Broad words ("team", "history") are
+# deliberately absent: they used to connect a cooking show to Chernobyl.
+CONCEPTS: dict[str, list[str]] = {
+    "space": ["space", "spaceship", "spacecraft", "astronaut", "astronauts", "mars", "planet", "planets",
+              "galaxy", "galaxies", "wormhole", "orbit", "cosmos", "cosmic", "alien", "aliens", "starship",
+              "moon", "interstellar", "rocket", "universe", "nasa"],
+    "survival": ["survive", "survives", "survival", "surviving", "stranded", "marooned"],
+    "heist": ["heist", "heists", "rob", "robs", "robbery", "robber", "bank", "thief", "thieves", "steal",
+              "steals", "vault", "crew"],
+    "revenge": ["revenge", "avenge", "vengeance", "payback", "assassin", "assassins", "hitman", "killer",
+                "killers", "murder", "murderer"],
+    "romance": ["love", "loves", "romance", "romantic", "relationship", "relationships", "marriage",
+                "married", "wedding", "couple", "couples", "affair"],
+    "family": ["family", "families", "father", "mother", "daughter", "son", "parents", "child",
+               "children", "brother", "sister", "siblings"],
+    "war": ["war", "wars", "soldier", "soldiers", "army", "battle", "battles", "combat", "military", "troops"],
+    "crime": ["crime", "crimes", "criminal", "criminals", "police", "detective", "cop", "cops", "drug",
+              "drugs", "cartel", "mafia", "gang", "gangster", "investigation"],
+    "magic": ["magic", "magical", "wizard", "wizards", "witch", "witches", "spell", "spells", "dragon",
+              "dragons", "kingdom", "curse", "fairy"],
+    "superhero": ["superhero", "superheroes", "heroes", "villain", "villains", "mutant", "mutants",
+                  "comic", "mask", "powers"],
+    "apocalypse": ["apocalypse", "apocalyptic", "disaster", "extinction", "survivors", "plague", "virus",
+                   "outbreak", "collapse"],
+    "disaster": ["catastrophe", "catastrophes", "catastrophic", "meltdown", "reactor", "radiation",
+                 "nuclear", "earthquake", "tsunami", "hurricane", "flood", "volcano", "wildfire"],
+    "school": ["school", "student", "students", "teacher", "college", "campus", "teen", "teenager",
+               "teenagers", "class"],
+    "sports": ["sport", "sports", "coach", "player", "players", "championship", "boxing", "football",
+               "basketball", "baseball"],
+    "music": ["music", "musician", "musicians", "band", "singer", "song", "songs", "concert", "dance", "dancer"],
+    "time": ["time", "travel", "loop", "memory", "memories", "dream", "dreams", "past", "future"],
+    "ocean": ["ocean", "sea", "ship", "ships", "boat", "submarine", "water", "beach"],
+    "spy": ["spy", "spies", "agent", "agents", "espionage", "intelligence", "cia", "mi6", "mission"],
+    "legal": ["lawyer", "lawyers", "court", "trial", "judge", "legal", "law"],
+    "prison": ["prison", "jail", "inmate", "inmates", "escape", "escapes", "guard"],
+}
+
+
+def _stem(token: str) -> str:
+    if len(token) <= 4:
+        return token
+    if token.endswith("ies"):
+        return token[:-3] + "y"
+    if token.endswith("sses"):
+        return token[:-2]
+    if token.endswith("s") and not token.endswith("ss") and not token.endswith("us"):
+        return token[:-1]
+    return token
+
+
+_TOKEN_CONCEPTS: dict[str, list[str]] = {}
+for _concept, _words in CONCEPTS.items():
+    for _word in _words:
+        _TOKEN_CONCEPTS.setdefault(_stem(_word), []).append(_concept)
+
+
+def _concept_data(catalog_slim: list[dict]) -> tuple[list[set[str]], Counter[str]]:
+    global _CONCEPT_SETS, _CONCEPT_DF, _CONCEPT_LEN
+    with _INDEX_LOCK:
+        if _CONCEPT_SETS is not None and _CONCEPT_DF is not None and _CONCEPT_LEN == len(catalog_slim):
+            return _CONCEPT_SETS, _CONCEPT_DF
+        sets: list[set[str]] = []
+        df: Counter[str] = Counter()
+        for item in catalog_slim:
+            tokens = re.findall(r"[a-z0-9]+", str(item.get("plot") or "").lower())
+            concepts = {c for token in tokens for c in _TOKEN_CONCEPTS.get(_stem(token), [])}
+            sets.append(concepts)
+            for concept in concepts:
+                df[concept] += 1
+        _CONCEPT_SETS = sets
+        _CONCEPT_DF = df
+        _CONCEPT_LEN = len(catalog_slim)
+        return sets, df
+
+
+def _concept_idf(concept: str, df: Counter[str], total_docs: int) -> float:
+    return math.log((total_docs + 1) / (df.get(concept, 1) + 0.5))
 
 
 def _ensure_lookup(catalog_slim: list[dict]) -> tuple[dict[tuple[str, str], int], dict[str, int]]:
@@ -85,7 +196,7 @@ def recommend_for_user(
 
     for rank, w in enumerate(watched_list):
         idx = _resolve_index(w, key_map, id_map)
-        if idx is None:
+        if idx is None or _is_upcoming(catalog_slim[idx]):
             continue
         recency = math.exp(-rank * 0.24)
         seconds = max(0.0, min(float(w.get("watchSeconds") or 0), 14400.0))
@@ -101,7 +212,7 @@ def recommend_for_user(
 
     for fav in (favorites or [])[:40]:
         idx = _resolve_index(fav, key_map, id_map)
-        if idx is None:
+        if idx is None or _is_upcoming(catalog_slim[idx]):
             continue
         w_val = 1.55
         weights_by_idx[idx] = weights_by_idx.get(idx, 0.0) + w_val
@@ -132,6 +243,7 @@ def recommend_for_user(
 
     # Genre rarity IDF so niche genres (Sci-Fi, Mystery, Crime) carry more weight than broad Drama/Comedy
     total_docs = max(1, len(catalog_slim))
+    concept_sets, concept_df = _concept_data(catalog_slim)
     genre_df: Counter[str] = Counter()
     for it in catalog_slim:
         for g in set(it.get("genres") or []):
@@ -142,6 +254,7 @@ def recommend_for_user(
     genre_weights: Counter[str] = Counter()
     mood_weights: Counter[str] = Counter()
     pref_weights: Counter[str] = Counter()
+    concept_weights: Counter[str] = Counter()
     for idx, w_val in weights_by_idx.items():
         it = catalog_slim[idx]
         for g in it.get("genres") or []:
@@ -150,11 +263,15 @@ def recommend_for_user(
             mood_weights[str(m)] += w_val
         for p in it.get("preferences") or []:
             pref_weights[str(p)] += w_val
+        for c in concept_sets[idx]:
+            concept_weights[c] += w_val * _concept_idf(c, concept_df, total_docs)
 
     top_user_genres = {g for g, _ in genre_weights.most_common(4)}
     top_user_genre_sum = sum(genre_weights[g] for g in top_user_genres) or 1.0
     mood_sum = sum(mood_weights.values()) or 1.0
     pref_sum = sum(pref_weights.values()) or 1.0
+    concept_sum = sum(concept_weights.values()) or 1.0
+    user_concepts = set(concept_weights)
 
     # Find each candidate's closest seed title for clear attribution
     seed_sim_matrix = (story_matrix @ sub_mat.T).toarray() if len(seed_indices) else None
@@ -162,7 +279,7 @@ def recommend_for_user(
 
     candidates = []
     for i, item in enumerate(catalog_slim):
-        if i in seen_set:
+        if i in seen_set or _is_upcoming(item):
             continue
         cos_val = max(0.0, float(tfidf_sims[i]))
         item_genres = set(str(g) for g in (item.get("genres") or []))
@@ -171,22 +288,46 @@ def recommend_for_user(
 
         # Weighted Jaccard over user's learned top genres so 1-tag daytime shows don't game the score
         shared_g = item_genres & top_user_genres
-        if not shared_g and cos_val < 0.08:
-            continue
         shared_gw = sum(genre_weights.get(g, 0.0) for g in shared_g)
         extra_gw = sum(genre_idf.get(g, 1.0) * 0.4 for g in (item_genres - top_user_genres))
         g_score = shared_gw / (top_user_genre_sum + extra_gw) if top_user_genre_sum else 0.0
 
         m_score = sum(mood_weights.get(m, 0.0) for m in item_moods) / mood_sum if item_moods and mood_weights else 0.0
         p_score = sum(pref_weights.get(p, 0.0) for p in item_prefs) / pref_sum if item_prefs and pref_weights else 0.0
-        plot_signal = min(1.0, cos_val * 2.8)
-        if plot_signal < 0.08 and g_score < 0.35:
+        shared_concepts = concept_sets[i] & user_concepts
+        c_score = sum(concept_weights.get(c, 0.0) for c in shared_concepts) / concept_sum if shared_concepts else 0.0
+        plot_signal = min(1.0, cos_val * 3.2)
+
+        # Precision gate: plot language or two shared concepts. Broad genre and
+        # mood alone only qualify when two genres and a preference profile line
+        # up, which keeps single-genre noise out of the rail.
+        strong_plot = cos_val >= 0.05
+        strong_concept = len(shared_concepts) >= 2 and c_score >= 0.18
+        strong_lane = (
+            len(shared_g) >= 2
+            and g_score >= 0.55
+            and m_score >= 0.25
+            and p_score >= 0.35
+            and float(item.get("rating") or 0) >= 6.8
+        )
+        if not (strong_plot or strong_concept or strong_lane):
+            continue
+        if not shared_g and cos_val < 0.06 and not strong_concept:
+            continue
+        if float(item.get("rating") or 0) < 5.5:
             continue
 
         plot_len_factor = 0.55 if len(str(item.get("plot") or "")) < 45 else 1.0
         rating_val = max(0.0, min(1.0, (float(item.get("rating") or 6.5) - 4.0) / 6.0))
 
-        score = (0.58 * plot_signal + 0.24 * g_score + 0.08 * m_score + 0.04 * p_score + 0.06 * rating_val) * plot_len_factor
+        score = (
+            0.46 * plot_signal
+            + 0.18 * c_score
+            + 0.16 * g_score
+            + 0.10 * m_score
+            + 0.06 * p_score
+            + 0.04 * rating_val
+        ) * plot_len_factor
         if score <= 0.10:
             continue
         candidates.append((score, i, cos_val, g_score))
@@ -201,14 +342,17 @@ def recommend_for_user(
         pool_mat = story_matrix[pool_indices]
         pair_sims = (pool_mat @ pool_mat.T).toarray()
         used = [False] * len(pool)
+        used_titles: set[str] = set()
         lam = 0.78
 
         for _ in range(min(limit, len(pool))):
             best_pos = -1
             best_mmr = -1e9
-            selected_positions = []
             for pos, (_, idx_cand, _, _) in enumerate(pool):
                 if used[pos]:
+                    continue
+                title_key = str(catalog_slim[idx_cand].get("title") or "").strip().lower()
+                if title_key in used_titles:
                     continue
                 rel = pool[pos][0]
                 max_redundancy = 0.0
@@ -225,6 +369,7 @@ def recommend_for_user(
             if best_pos < 0:
                 break
             used[best_pos] = True
+            used_titles.add(str(catalog_slim[pool[best_pos][1]].get("title") or "").strip().lower())
             selected.append(pool[best_pos])
 
     top_seeds = [
@@ -245,15 +390,21 @@ def recommend_for_user(
     else:
         taste_summary = "AI taste recommendations from your activity"
 
+    max_score = max((s[0] for s in selected), default=1.0)
+    min_score = min((s[0] for s in selected), default=1.0)
+    score_span = max(0.0001, max_score - min_score)
+
     results = []
-    for base_score, idx, cos_val, g_score in selected:
+    for rank, (base_score, idx, cos_val, g_score) in enumerate(selected):
         item = catalog_slim[idx]
         best_seed_title = seed_names[0] if seed_names else ""
         if seed_sim_matrix is not None and len(seed_indices):
             weighted_seed_hits = seed_sim_matrix[idx] * seed_weights
             best_pos = int(np.argmax(weighted_seed_hits))
             best_seed_title = str(catalog_slim[seed_indices[best_pos]].get("title") or best_seed_title)
-        match_pct = int(max(72, min(98, round(68 + base_score * 58))))
+        rank_norm = 1.0 - rank / (len(selected) - 1) if len(selected) > 1 else 1.0
+        score_norm = (base_score - min_score) / score_span
+        match_pct = int(max(72, min(97, round(72 + 25 * (rank_norm * 0.62 + score_norm * 0.38)))))
         reason = f"{match_pct}% match · Like {best_seed_title}" if best_seed_title else f"{match_pct}% AI match"
         results.append({
             "tmdbId": item.get("tmdbId"),

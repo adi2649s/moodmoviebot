@@ -4,7 +4,7 @@ import { ORDERED_PROVIDERS } from "../providers.js";
 import {
   getTitleDetails,
   getSeasonEpisodes,
-  getLocalCatalog,
+  getStreamableCatalog,
   fallbackPosterDataUri
 } from "../tmdb.js";
 import { getSimilarTitles, explainSimilarity, MOOD_WORDS } from "../similarity.js";
@@ -74,21 +74,35 @@ export function DetailView({ type, tmdbId }) {
         sharedGenres: m.sharedGenres || []
       }));
     }
-    const catalog = getLocalCatalog();
+    const catalog = getStreamableCatalog();
     return catalog
       .filter((m) => !(m.type === details.type && String(m.tmdbId) === String(details.tmdbId)))
+      .map((item) => {
+        const sharedGenres = (item.genres || []).filter((g) => details.genres?.includes(g));
+        const sharedMoods = (item.moods || []).filter((m) => details.moods?.includes(m));
+        const sharedPrefs = (item.preferences || []).filter((p) => details.preferences?.includes(p));
+        return { item, sharedGenres, sharedMoods, sharedPrefs };
+      })
+      .filter((entry) => entry.sharedGenres.length > 0 && (entry.item.rating || 0) >= 6.5)
       .sort((a, b) => {
-        const aOverlap = (a.genres || []).filter((g) => details.genres?.includes(g)).length;
-        const bOverlap = (b.genres || []).filter((g) => details.genres?.includes(g)).length;
-        return bOverlap - aOverlap || (b.rating || 0) - (a.rating || 0);
+        return b.sharedGenres.length - a.sharedGenres.length
+          || b.sharedMoods.length - a.sharedMoods.length
+          || b.sharedPrefs.length - a.sharedPrefs.length
+          || (b.item.rating || 0) - (a.item.rating || 0);
       })
       .slice(0, 6)
-      .map((item) => ({
-        item,
-        reason: "Popular pick with a comparable tone and audience appeal.",
-        sharedMoods: [],
-        sharedGenres: []
-      }));
+      .map(({ item, sharedGenres, sharedMoods }) => {
+        const genre = sharedGenres[0] === "science fiction" ? "Sci-Fi" : sharedGenres[0];
+        const mood = MOOD_WORDS[sharedMoods[0]] || sharedMoods[0];
+        return {
+          item,
+          reason: mood
+            ? `Popular ${genre} pick with a ${mood} tone.`
+            : `Popular ${genre} pick with a comparable audience.`,
+          sharedMoods,
+          sharedGenres
+        };
+      });
   }, [details]);
 
   const handleCaseMove = (e) => {

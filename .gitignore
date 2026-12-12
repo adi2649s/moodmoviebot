@@ -13,5 +13,8 @@ __pycache__/
 .DS_Store
 .freebuff/
 
+# Local browser-automation artifacts
+.playwright-cli/
+
 # Unofficial external link pages (never expose/commit)
 streaming-library*.html

@@ -28,7 +28,7 @@ const STOPWORDS = new Set(
     "group life lives world story new old young back way along set sets give gives given leave leaves " +
     "left make made turns turn follow follows force forced forces face faces facing work works working " +
     "know known keep keeps bring brings call called away around behind another every thing things " +
-    "still first second approach part parts side").split(" ")
+    "still first second approach part parts side true history team country").split(" ")
 );
 
 // Story concepts used to connect plots that say the same thing in different
@@ -55,10 +55,12 @@ const CONCEPTS = {
     "comic", "mask", "powers"],
   apocalypse: ["apocalypse", "apocalyptic", "disaster", "extinction", "survivors", "plague", "virus",
     "outbreak", "collapse"],
+  disaster: ["catastrophe", "catastrophes", "catastrophic", "meltdown", "reactor", "radiation",
+    "nuclear", "earthquake", "tsunami", "hurricane", "flood", "volcano", "wildfire"],
   school: ["school", "student", "students", "teacher", "college", "campus", "teen", "teenager",
     "teenagers", "class"],
   sports: ["sport", "sports", "coach", "player", "players", "championship", "boxing", "football",
-    "basketball", "baseball", "team"],
+    "basketball", "baseball"],
   music: ["music", "musician", "musicians", "band", "singer", "song", "songs", "concert", "dance", "dancer"],
   time: ["time", "travel", "loop", "memory", "memories", "dream", "dreams", "past", "future"],
   ocean: ["ocean", "sea", "ship", "ships", "boat", "submarine", "water", "beach"],
@@ -79,6 +81,7 @@ const CONCEPT_LABELS = {
   magic: "magic",
   superhero: "superheroes",
   apocalypse: "the end of the world",
+  disaster: "a disaster",
   school: "school life",
   sports: "sport",
   music: "music",
@@ -127,11 +130,12 @@ const MOOD_WORDS = {
   relaxed: "easygoing"
 };
 
-const MIN_PLOT = 0.08;
-const MIN_GENRE_AFFINITY = 0.2;
+const MIN_COSINE = 0.06;
+const MIN_CONCEPT = 0.16;
 
 let index = null;
 let genreDf = null;
+let conceptDf = null;
 let catalogSize = 0;
 
 function norm(value) {
@@ -199,6 +203,7 @@ function buildIndex() {
       title: norm(item.title),
       genres: (item.genres || []).map(norm),
       moods: (item.moods || []).map(norm),
+      prefs: (item.preferences || []).map(norm),
       concepts,
       originals,
       tf,
@@ -218,9 +223,13 @@ function buildIndex() {
 
   catalogSize = index.length;
   genreDf = new Map();
+  conceptDf = new Map();
   for (const entry of index) {
     for (const genre of new Set(entry.genres)) {
       genreDf.set(genre, (genreDf.get(genre) || 0) + 1);
+    }
+    for (const concept of entry.concepts) {
+      conceptDf.set(concept, (conceptDf.get(concept) || 0) + 1);
     }
   }
 
@@ -257,19 +266,40 @@ function plotSimilarity(a, b) {
     cosine = dot / (a.norm * b.norm);
   }
 
-  // A single shared premise is too weak to count: "space" alone would match
-  // half the catalog, so require at least two concepts before it adds signal.
-  let sharedConcepts = 0;
-  const [conceptSmall, conceptLarge] = a.concepts.size <= b.concepts.size
-    ? [a.concepts, b.concepts]
-    : [b.concepts, a.concepts];
-  for (const concept of conceptSmall) {
-    if (conceptLarge.has(concept)) sharedConcepts += 1;
+  // Concept overlap is IDF-weighted and scored as a Jaccard ratio. An earlier
+  // version divided by the smaller concept set, so any two shows that both
+  // mentioned "space" and "time" scored a perfect 1.0, which pulled in wildly
+  // unrelated titles. Weighting by rarity keeps a shared "heist" meaningful
+  // while "family" or "time" alone stays cheap.
+  let sharedWeight = 0;
+  let unionWeight = 0;
+  for (const concept of new Set([...a.concepts, ...b.concepts])) {
+    const weight = Math.log((catalogSize + 1) / ((conceptDf?.get(concept) || 1) + 0.5));
+    unionWeight += weight;
+    if (a.concepts.has(concept) && b.concepts.has(concept)) sharedWeight += weight;
   }
-  const smallest = Math.min(a.concepts.size, b.concepts.size);
-  const concept = sharedConcepts >= 2 && smallest ? sharedConcepts / smallest : 0;
+  // Dampened Jaccard: two titles whose only concept is "time" should not look
+  // like a perfect concept match just because their sets are identical.
+  const concept = unionWeight ? sharedWeight / (unionWeight + 2) : 0;
 
-  return { cosine, concept, total: cosine + concept * 0.25 };
+  return { cosine, concept, conceptWeight: sharedWeight, total: cosine + concept * 0.45 };
+}
+
+// A single shared genre used to produce a perfect 1.0 affinity because the
+// union contained only that genre. That made "Drama" look identical to every
+// other drama, including cooking shows. A prior keeps one broad genre modest
+// while still rewarding a strong multi-genre match.
+const GENRE_PRIOR = 1.4;
+
+function genreAffinityScore(sharedGenres, genresA, genresB) {
+  let sharedWeight = 0;
+  let unionWeight = 0;
+  for (const genre of new Set([...genresA, ...genresB])) {
+    const weight = genreWeight(genre);
+    unionWeight += weight;
+    if (sharedGenres.includes(genre)) sharedWeight += weight;
+  }
+  return unionWeight ? sharedWeight / (unionWeight + GENRE_PRIOR) : 0;
 }
 
 function findEntry(item) {
@@ -328,36 +358,43 @@ export function getSimilarTitles(item, { limit = 6 } = {}) {
     if (seen.has(key)) continue;
 
     const sharedGenres = entry.genres.filter((genre) => best.genres.includes(genre));
-    // "Similar genre" is a hard requirement: without one shared genre the pick
-    // reads as random even if a word or two of the plot lines up.
-    if (!sharedGenres.length) continue;
-
-    let sharedWeight = 0;
-    let unionWeight = 0;
-    for (const genre of new Set([...entry.genres, ...best.genres])) {
-      const weight = genreWeight(genre);
-      unionWeight += weight;
-      if (sharedGenres.includes(genre)) sharedWeight += weight;
-    }
-    const genreAffinity = unionWeight ? sharedWeight / unionWeight : 0;
-    if (genreAffinity < MIN_GENRE_AFFINITY) continue;
-
     const plot = plotSimilarity(best, entry);
-    // Either the plots overlap, or the genre match is strong enough that the
-    // pick still belongs in the same lane (common for TV with generic plots).
-    if (plot.total < MIN_PLOT && genreAffinity < 0.4) continue;
-
+    const genreAffinity = genreAffinityScore(sharedGenres, entry.genres, best.genres);
     const sharedMoods = entry.moods.filter((mood) => best.moods.includes(mood));
+    const sharedPrefs = entry.prefs.filter((pref) => best.prefs.includes(pref));
+
+    // Precision over recall: a title must earn its place with shared plot
+    // language, a rare shared concept, or a strong genre+mood lane. Broad
+    // genre overlap alone is no longer enough to recommend a cooking show
+    // next to a nuclear-disaster drama.
+    const sharedConceptCount = [...entry.concepts].filter((concept) => best.concepts.has(concept)).length;
+    const keywords = sharedKeywords(best, entry, 3);
+    // One shared word is usually a coincidence ("teacher", "team"), so a plot
+    // match needs either two supporting keywords or a strongly overlapping
+    // plot. This is what keeps a chemistry-teacher drama from recommending
+    // every movie set in a school.
+    const plotMatch = (plot.cosine >= MIN_COSINE && keywords.length >= 2)
+      || plot.cosine >= 0.16;
+    // A single shared concept is also too weak on its own.
+    const conceptMatch = sharedConceptCount >= 2
+      && plot.conceptWeight >= 1.6
+      && plot.concept >= MIN_CONCEPT;
+    const laneMatch = sharedGenres.length > 0 && genreAffinity >= 0.5 && sharedMoods.length > 0;
+    if (!plotMatch && !conceptMatch && !laneMatch) continue;
+    if (!sharedGenres.length && plot.cosine < 0.12 && plot.conceptWeight < 2.5) continue;
+    if (!plotMatch && !conceptMatch && genreAffinity < 0.5) continue;
 
     // Sequels and franchise entries are the closest plot match there is.
-    const franchise = entry.title.startsWith(best.title) || best.title.startsWith(entry.title) ? 30 : 0;
+    const franchise = entry.title.startsWith(best.title) || best.title.startsWith(entry.title) ? 26 : 0;
 
-    const score = plot.total * 250
-      + genreAffinity * 55
-      + sharedMoods.length * 5
+    const score = plot.cosine * 190
+      + plot.concept * 120
+      + genreAffinity * 50
+      + sharedMoods.length * 4
+      + sharedPrefs.length * 7
       + franchise
-      + entry.heat * 1.2
-      + entry.rating * 0.4;
+      + entry.heat * 0.8
+      + entry.rating * 0.3;
 
     pool.push({
       item: entry.item,
@@ -365,17 +402,31 @@ export function getSimilarTitles(item, { limit = 6 } = {}) {
       score,
       plot: plot.total,
       cosine: plot.cosine,
+      concept: plot.concept,
       genreAffinity,
       sharedGenres,
       sharedMoods,
+      sharedPrefs,
       sharedConcepts: [...entry.concepts].filter((concept) => best.concepts.has(concept)),
-      sharedKeywords: sharedKeywords(best, entry, 3)
+      sharedKeywords: keywords
     });
     seen.add(key);
   }
 
   pool.sort((a, b) => b.score - a.score || b.plot - a.plot || (b.item.rating || 0) - (a.item.rating || 0));
-  return pool.slice(0, limit);
+
+  // Different TMDB entries can share a title (classic vs revival series).
+  // Keep the best-scoring one so a rail never shows the same name twice.
+  const seenTitles = new Set();
+  const unique = [];
+  for (const match of pool) {
+    const key = `${match.item.type}:${norm(match.item.title)}`;
+    if (seenTitles.has(key)) continue;
+    seenTitles.add(key);
+    unique.push(match);
+    if (unique.length >= limit) break;
+  }
+  return unique;
 }
 
 /**
@@ -386,8 +437,14 @@ export function explainSimilarity(bestItem, match, { short = false } = {}) {
   const best = findEntry(bestItem);
   if (!best || !match) return "";
 
-  const genres = (match.sharedGenres || []).map((genre) => GENRE_WORDS[genre] || genre);
-  const genrePhrase = joinList(genres.slice(0, 3));
+  // Cross-genre matches have no shared genre, but the explanation still needs
+  // a noun phrase. Fall back to the candidate's own genres instead of
+  // producing "both are  titles".
+  const genreSource = (match.sharedGenres && match.sharedGenres.length)
+    ? match.sharedGenres
+    : (match.item?.genres || []).map(norm);
+  const genres = genreSource.map((genre) => GENRE_WORDS[genre] || genre).filter(Boolean);
+  const genrePhrase = genres.length ? joinList(genres.slice(0, 3)) : "cross-genre";
 
   if (short) {
     const detail = match.sharedConcepts?.length >= 2
@@ -415,7 +472,7 @@ export function explainSimilarity(bestItem, match, { short = false } = {}) {
     sentences.push(`Comparing their stories, both share plot threads around ${joinList(match.sharedKeywords.slice(0, 3))}.`);
   } else if (match.sharedConcepts?.length === 1 && match.sharedKeywords?.length === 1) {
     const label = CONCEPT_LABELS[match.sharedConcepts[0]] || match.sharedConcepts[0];
-    sentences.push(`Comparing their plots, both center on ${label} and ${match.sharedKeywords[0]}.`);
+    sentences.push(`Comparing their plots, both center on ${label} and share plot threads around ${match.sharedKeywords[0]}.`);
   } else if (match.sharedConcepts?.length === 1) {
     const label = CONCEPT_LABELS[match.sharedConcepts[0]] || match.sharedConcepts[0];
     sentences.push(`Comparing their plots, both center on themes of ${label}.`);
@@ -472,6 +529,9 @@ export function getPersonalizedRecommendations({ watched = [], favorites = [], l
   const userVec = new Map();
   const genreWeights = new Map();
   const moodWeights = new Map();
+  const conceptWeights = new Map();
+  const prefWeights = new Map();
+  const conceptIdf = (concept) => Math.log((catalogSize + 1) / ((conceptDf?.get(concept) || 1) + 0.5));
 
   for (const [entry, w] of seedWeights) {
     const invNorm = w / (entry.norm || 1);
@@ -480,6 +540,8 @@ export function getPersonalizedRecommendations({ watched = [], favorites = [], l
     }
     for (const g of entry.genres) genreWeights.set(g, (genreWeights.get(g) || 0) + w * genreWeight(g));
     for (const m of entry.moods) moodWeights.set(m, (moodWeights.get(m) || 0) + w);
+    for (const c of entry.concepts) conceptWeights.set(c, (conceptWeights.get(c) || 0) + w * conceptIdf(c));
+    for (const p of entry.prefs) prefWeights.set(p, (prefWeights.get(p) || 0) + w);
   }
 
   let uSq = 0;
@@ -488,6 +550,8 @@ export function getPersonalizedRecommendations({ watched = [], favorites = [], l
   const topGenresSet = new Set([...genreWeights.entries()].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([g]) => g));
   const topGenreSum = [...topGenresSet].reduce((acc, g) => acc + (genreWeights.get(g) || 0), 0) || 1;
   const moodSum = [...moodWeights.values()].reduce((a, b) => a + b, 0) || 1;
+  const conceptSum = [...conceptWeights.values()].reduce((a, b) => a + b, 0) || 1;
+  const prefSum = [...prefWeights.values()].reduce((a, b) => a + b, 0) || 1;
 
   const seenSet = new Set(seedWeights.keys());
   const seedList = [...seedWeights.entries()];
@@ -502,29 +566,55 @@ export function getPersonalizedRecommendations({ watched = [], favorites = [], l
     }
     const cosine = dot / ((entry.norm || 1) * uNorm);
     const sharedGenres = entry.genres.filter((g) => topGenresSet.has(g));
-    if (!sharedGenres.length && cosine < 0.08) continue;
     const sharedGw = sharedGenres.reduce((acc, g) => acc + (genreWeights.get(g) || 0), 0);
     const extraGw = entry.genres.filter((g) => !topGenresSet.has(g)).reduce((acc, g) => acc + genreWeight(g) * 0.4, 0);
     const gScore = sharedGw / (topGenreSum + extraGw);
     const mScore = entry.moods.reduce((acc, m) => acc + (moodWeights.get(m) || 0), 0) / moodSum;
-    const plotSignal = Math.min(1, cosine * 2.8);
-    if (plotSignal < 0.08 && gScore < 0.35) continue;
+    const sharedConcepts = [...entry.concepts].filter((c) => conceptWeights.has(c));
+    const cScore = sharedConcepts.reduce((acc, c) => acc + (conceptWeights.get(c) || 0), 0) / conceptSum;
+    const sharedPrefs = entry.prefs.filter((p) => prefWeights.has(p));
+    const pScore = sharedPrefs.reduce((acc, p) => acc + (prefWeights.get(p) || 0), 0) / prefSum;
+    const plotSignal = Math.min(1, cosine * 3.2);
+
+    // Same precision rule as the title-to-title engine: plot language or at
+    // least two shared concepts earns a slot. Broad genre+mood matching is
+    // allowed only when two genres and a preference profile line up, which
+    // keeps single-genre noise (cooking shows beside Chernobyl) out.
+    const strongPlot = cosine >= 0.05;
+    const strongConcept = sharedConcepts.length >= 2 && cScore >= 0.18;
+    const strongLane = sharedGenres.length >= 2
+      && gScore >= 0.55
+      && mScore >= 0.25
+      && pScore >= 0.35
+      && (entry.rating || 0) >= 6.8;
+    if (!strongPlot && !strongConcept && !strongLane) continue;
+    if (!sharedGenres.length && cosine < 0.06 && !strongConcept) continue;
+    if ((entry.rating || 0) < 5.5) continue;
+
     const ratingVal = Math.max(0, Math.min(1, ((entry.rating || 6.5) - 4) / 6));
-    const score = plotSignal * 0.58 + gScore * 0.24 + mScore * 0.12 + ratingVal * 0.06;
+    const score = plotSignal * 0.46
+      + cScore * 0.18
+      + gScore * 0.16
+      + mScore * 0.10
+      + pScore * 0.06
+      + ratingVal * 0.04;
     if (score <= 0.10) continue;
-    candidates.push({ entry, score });
+    candidates.push({ entry, score, cosine, cScore, mScore, pScore, gScore });
   }
 
   candidates.sort((a, b) => b.score - a.score);
   const pool = candidates.slice(0, Math.max(60, limit * 4));
   const picked = [];
   const used = new Set();
+  const usedTitles = new Set();
 
   while (picked.length < limit && used.size < pool.length) {
     let bestCand = null;
     let bestMmr = -Infinity;
     for (const cand of pool) {
       if (used.has(cand)) continue;
+      const titleKey = `${cand.entry.item.type}:${norm(cand.entry.item.title)}`;
+      if (usedTitles.has(titleKey)) continue;
       let maxSim = 0;
       for (const prev of picked) {
         const sim = plotSimilarity(cand.entry, prev.entry).cosine;
@@ -538,6 +628,7 @@ export function getPersonalizedRecommendations({ watched = [], favorites = [], l
     }
     if (!bestCand) break;
     used.add(bestCand);
+    usedTitles.add(`${bestCand.entry.item.type}:${norm(bestCand.entry.item.title)}`);
     picked.push(bestCand);
   }
 
@@ -547,17 +638,26 @@ export function getPersonalizedRecommendations({ watched = [], favorites = [], l
     ? `Learned from ${joinList(topSeeds)} · tuned for ${joinList(topGenres)}`
     : "AI taste profile from your activity";
 
-  const items = picked.map(({ entry, score }) => {
+  const maxScore = picked.length ? Math.max(...picked.map((p) => p.score)) : 1;
+  const minScore = picked.length ? Math.min(...picked.map((p) => p.score)) : 1;
+  const scoreSpan = Math.max(0.0001, maxScore - minScore);
+
+  const items = picked.map(({ entry, score }, index) => {
     let bestSeed = topSeeds[0] || "";
     let bestSeedScore = -1;
     for (const [seedEntry, w] of seedList) {
-      const s = plotSimilarity(entry, seedEntry).cosine * w;
+      const rel = plotSimilarity(entry, seedEntry);
+      const s = (rel.cosine * 0.7 + rel.concept * 0.2) * w;
       if (s > bestSeedScore) {
         bestSeedScore = s;
         bestSeed = seedEntry.item.title;
       }
     }
-    const matchPct = Math.max(72, Math.min(98, Math.round(68 + score * 58)));
+    // Blend rank and score so match percentages spread across the rail
+    // instead of every card claiming 98%.
+    const rankNorm = picked.length > 1 ? 1 - index / (picked.length - 1) : 1;
+    const scoreNorm = (score - minScore) / scoreSpan;
+    const matchPct = Math.max(72, Math.min(97, Math.round(72 + 25 * (rankNorm * 0.62 + scoreNorm * 0.38))));
     return {
       ...entry.item,
       matchPct,

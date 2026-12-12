@@ -1,4 +1,4 @@
-import { html, useState, useEffect, useCallback, useMemo } from "../ui.js";
+import { html, useState, useEffect, useCallback, useMemo, useRef } from "../ui.js";
 import { navigate } from "../router.js";
 import { getTrendingTitles, getPopularTitles, findLocalByTmdb } from "../tmdb.js";
 import { getContinueWatching, removeContinueWatching, getWatchSignals } from "../storage.js";
@@ -21,6 +21,7 @@ function readStoredFavorites() {
 export function HomeDiscoveryExtras() {
   const [continueList, setContinueList] = useState(() => getContinueWatching());
   const [aiRecs, setAiRecs] = useState({ ready: false, tasteSummary: "", items: [] });
+  const recRequest = useRef(0);
   const [activePlatformId, setActivePlatformId] = useState(STREAMING_PLATFORMS[0].id);
   const [trending, setTrending] = useState([]);
   const [popular, setPopular] = useState([]);
@@ -44,6 +45,7 @@ export function HomeDiscoveryExtras() {
   );
 
   const refreshRecommendations = useCallback(async () => {
+    const requestId = ++recRequest.current;
     const watched = getWatchSignals();
     const cw = getContinueWatching();
     const favorites = readStoredFavorites();
@@ -60,12 +62,14 @@ export function HomeDiscoveryExtras() {
     }
 
     if (!merged.length && !favorites.length) {
-      setAiRecs({ ready: false, tasteSummary: "", items: [] });
+      if (requestId === recRequest.current) {
+        setAiRecs({ ready: false, tasteSummary: "", items: [] });
+      }
       return;
     }
 
     const localRec = getPersonalizedRecommendations({ watched: merged, favorites, limit: 18 });
-    if (localRec.ready) setAiRecs(localRec);
+    if (localRec.ready && requestId === recRequest.current) setAiRecs(localRec);
 
     try {
       const csrf = window.__APP_CONFIG__?.csrfToken || "";
@@ -81,9 +85,9 @@ export function HomeDiscoveryExtras() {
           limit: 18
         })
       });
-      if (!resp.ok) return;
+      if (!resp.ok || requestId !== recRequest.current) return;
       const data = await resp.json();
-      if (data?.ready && Array.isArray(data.items) && data.items.length) {
+      if (requestId === recRequest.current && data?.ready && Array.isArray(data.items) && data.items.length) {
         const hydrated = data.items
           .map((rec) => {
             const full = findLocalByTmdb(rec.type, rec.tmdbId);
