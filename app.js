@@ -500,7 +500,7 @@
         if (activeHeroTrailer === trailerId) layer.classList.add("is-ready");
       }, { once: true });
       layer.replaceChildren(frame);
-    }, 750);
+    }, 30);
   }
 
   const heroSoundBtn = byId("hero-trailer-sound");

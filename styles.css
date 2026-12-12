@@ -185,7 +185,7 @@ button:not(:disabled):active, .action:active, .solid-button:not(:disabled):activ
   overflow: hidden;
   pointer-events: none;
   opacity: 0;
-  transition: opacity 700ms ease;
+  transition: opacity 160ms ease;
 }
 .hero-trailer-layer.is-ready {
   opacity: 0.78;
