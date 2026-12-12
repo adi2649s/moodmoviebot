@@ -134,7 +134,7 @@ export function DetailView({ type, tmdbId }) {
       <div class="detail-hero">
         ${details.still ? html`
           <div class="detail-backdrop" aria-hidden="true">
-            <img src=${details.still} alt="" loading="lazy" />
+            <img src=${details.still} alt="" loading="lazy" referrerPolicy="no-referrer" />
           </div>
         ` : null}
 
@@ -157,7 +157,12 @@ export function DetailView({ type, tmdbId }) {
                 alt=${`${details.title} poster`}
                 width="500"
                 height="750"
-                onError=${(e) => { e.currentTarget.src = fallbackPosterDataUri(details.title, details.type); }}
+                referrerPolicy="no-referrer"
+                onError=${(e) => {
+                  if (e.currentTarget.dataset.fallbackApplied) return;
+                  e.currentTarget.dataset.fallbackApplied = "1";
+                  e.currentTarget.src = fallbackPosterDataUri(details.title, details.type);
+                }}
               />
               <span class="media-card-glare" aria-hidden="true"></span>
             </div>

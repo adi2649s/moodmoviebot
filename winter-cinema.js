@@ -10,7 +10,7 @@
 
   function snowfall(startCanvas) {
     const T = window.THREE;
-    const capacity = 260;
+    const capacity = 140;
     const seeds = new Float32Array(capacity * 3);
     for (let i = 0; i < seeds.length; i++) seeds[i] = Math.random();
     let canvas = startCanvas;
@@ -155,7 +155,7 @@
       if (disposed || lost) return;
       width = Math.max(1, document.documentElement.clientWidth);
       height = Math.max(1, window.innerHeight);
-      ratio = Math.min(window.devicePixelRatio || 1, 1.5);
+      ratio = Math.min(window.devicePixelRatio || 1, 1.25);
       count = clamp(Math.round(width * height / 8500), 42, capacity);
       if (renderer) {
         renderer.setPixelRatio(ratio);
@@ -516,6 +516,10 @@
     function tick(now) {
       frame = 0;
       if (!running || document.hidden || disposed) return;
+      if (previous && now - previous < 30) {
+        schedule();
+        return;
+      }
       const dt = previous ? Math.min((now - previous) / 1000, 0.05) : 0.016;
       previous = now;
       clock += dt;
@@ -654,6 +658,7 @@
       img.alt = "";
       img.draggable = false;
       img.decoding = "async";
+      img.referrerPolicy = "no-referrer";
       [img.width, img.height] = movie.posterSize || [500, 750];
       img.addEventListener("error", () => {
         if (img.dataset.fallbackApplied) return;
@@ -684,7 +689,7 @@
       if (size > 0) {
         const center = Math.round(position);
         const seenIdx = new Set();
-        for (let offset = -3; offset <= 3; offset++) {
+        for (let offset = -5; offset <= 5; offset++) {
           const idx = wrap(center + offset, size);
           if (seenIdx.has(idx)) continue;
           seenIdx.add(idx);
@@ -693,9 +698,10 @@
           if (!rec) continue;
           const d = distance(idx - position, size);
           const amount = Math.abs(d);
+          ensureCard(rec);
+          if (!rec.img.hasAttribute("src")) rec.img.src = rec.movie.poster;
           if (amount >= 2.65) continue;
 
-          ensureCard(rec);
           nextActive.add(rec);
           rec._d = d;
           rec._amount = amount;
@@ -817,8 +823,8 @@
     let scrolling = false, scrollPauseTimer = 0;
     function updateMotion() {
       document.documentElement.dataset.motion = reduced.matches ? "paused" : "running";
-      const canAnimate = !reduced.matches && !suspended && !document.hidden;
-      const reelActive = canAnimate && visible && !scrolling && !document.querySelector("dialog[open]");
+      const canAnimate = !reduced.matches && !suspended && !document.hidden && !scrolling;
+      const reelActive = canAnimate && visible && !document.querySelector("dialog[open]");
       snow.setRunning(canAnimate);
       drift.setRunning(canAnimate);
       if (!reelActive && !drag) settle(goal, true);
@@ -941,12 +947,14 @@
     window.addEventListener("scroll", () => {
       if (!scrolling) {
         scrolling = true;
+        snow.setRunning(false);
+        drift.setRunning(false);
       }
       clearTimeout(scrollPauseTimer);
       scrollPauseTimer = window.setTimeout(() => {
         scrolling = false;
         updateMotion();
-      }, 160);
+      }, 150);
     }, { passive: true });
     const dialogs = new MutationObserver(updateMotion);
     document.querySelectorAll("dialog").forEach((dialog) => dialogs.observe(dialog, { attributes: true, attributeFilter: ["open"] }));

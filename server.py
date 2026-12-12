@@ -9,6 +9,7 @@ MoodMovieBot static + SPA dev/preview server.
 
 import concurrent.futures
 import base64
+import gzip
 import hashlib
 import hmac
 import http.client
@@ -445,7 +446,7 @@ SECURITY_HEADERS = {
         "default-src 'self'; "
         "script-src 'self' https://accounts.google.com/gsi/client; "
         "style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; "
-        "img-src 'self' data: https://upload.wikimedia.org https://*.googleusercontent.com; "
+        "img-src 'self' data: https://image.tmdb.org https://images.metahub.space https://live.metahub.space https://m.media-amazon.com https://static.tvmaze.com https://upload.wikimedia.org https://*.googleusercontent.com; "
         "frame-src https://www.youtube-nocookie.com https://accounts.google.com https:; "
         "connect-src 'self' https://accounts.google.com https://en.wikipedia.org https://api.tvmaze.com; "
         "font-src 'self'; "
@@ -474,6 +475,34 @@ BODY_LIMITS = {
 }
 _HITS: dict = {}
 _HITS_LOCK = threading.Lock()
+
+
+_GZIP_CACHE: dict[tuple[str, int, int], bytes] = {}
+_GZIP_LOCK = threading.Lock()
+_GZIP_EXTS = {".js", ".mjs", ".css", ".html", ".json", ".svg", ".xml", ".txt"}
+
+
+def _get_gzip_asset(path: Path) -> bytes | None:
+    try:
+        st = path.stat()
+    except OSError:
+        return None
+    if st.st_size < 2048 or path.suffix.lower() not in _GZIP_EXTS:
+        return None
+    key = (str(path), st.st_mtime_ns, st.st_size)
+    with _GZIP_LOCK:
+        cached = _GZIP_CACHE.get(key)
+        if cached is not None:
+            return cached
+    try:
+        compressed = gzip.compress(path.read_bytes(), compresslevel=6)
+    except OSError:
+        return None
+    with _GZIP_LOCK:
+        if len(_GZIP_CACHE) > 64:
+            _GZIP_CACHE.clear()
+        _GZIP_CACHE[key] = compressed
+    return compressed
 
 
 def rate_limited(client: str, path: str) -> bool:
@@ -768,6 +797,23 @@ class SpaHandler(SimpleHTTPRequestHandler):
         elif head:
             super().do_HEAD()
         else:
+            ae = (self.headers.get("Accept-Encoding") or "").lower()
+            if "gzip" in ae:
+                try:
+                    target = Path(self.translate_path(req_path)).resolve()
+                    gz = _get_gzip_asset(target) if target.is_file() else None
+                except OSError:
+                    gz = None
+                if gz is not None:
+                    ctype = self.guess_type(str(target))
+                    self.send_response(200)
+                    self.send_header("Content-Type", ctype)
+                    self.send_header("Content-Encoding", "gzip")
+                    self.send_header("Vary", "Accept-Encoding")
+                    self.send_header("Content-Length", str(len(gz)))
+                    self.end_headers()
+                    self.wfile.write(gz)
+                    return
             super().do_GET()
 
     def do_GET(self):

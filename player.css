@@ -157,6 +157,7 @@ body.is-subview #snow-bank-wrap {
   flex-direction: column;
   min-width: 0;
   perspective: 900px;
+  contain: layout style;
 }
 .media-card-link {
   display: flex;
@@ -169,7 +170,7 @@ body.is-subview #snow-bank-wrap {
   display: block;
   aspect-ratio: 2 / 3;
   border-radius: var(--radius-sm);
-  background: var(--surface);
+  background: linear-gradient(155deg, var(--surface), var(--surface-up));
   border: 1px solid var(--line);
   overflow: hidden;
   transform-style: preserve-3d;

@@ -76,7 +76,12 @@ export function PosterCard({ item, sublabel = "", compact = false }) {
             height="750"
             loading="lazy"
             decoding="async"
-            onError=${(e) => { e.currentTarget.src = fallbackPosterDataUri(item.title, item.type); }}
+            referrerPolicy="no-referrer"
+            onError=${(e) => {
+              if (e.currentTarget.dataset.fallbackApplied) return;
+              e.currentTarget.dataset.fallbackApplied = "1";
+              e.currentTarget.src = fallbackPosterDataUri(item.title, item.type);
+            }}
           />
           <span class="media-card-glare" aria-hidden="true"></span>
           <span class="media-hover-cue" aria-hidden="true">

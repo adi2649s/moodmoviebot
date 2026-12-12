@@ -112,6 +112,7 @@
 
   function photo(movie, role, alt = "") {
     const image = document.createElement("img");
+    image.referrerPolicy = "no-referrer";
     image.src = movie[role];
     [image.width, image.height] = movie[role + "Size"] || (role === "still" ? [1280, 720] : [500, 750]);
     image.alt = alt;
@@ -376,6 +377,7 @@
     const image = new Image();
     image.alt = "";
     image.decoding = "async";
+    image.referrerPolicy = "no-referrer";
     [image.width, image.height] = movie.stillSize;
     image.onload = () => {
       if (revision !== sceneRevision) return;
@@ -516,6 +518,14 @@
       return;
     }
     const poster = byId("feature-poster");
+    poster.referrerPolicy = "no-referrer";
+    poster.dataset.fallbackApplied = "";
+    poster.onerror = () => {
+      if (poster.dataset.fallbackApplied) return;
+      poster.dataset.fallbackApplied = "1";
+      const label = encodeURIComponent(String(movie.title || "Title").slice(0, 24));
+      poster.src = `data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 500 750'%3E%3Crect width='500' height='750' fill='%231c1e26'/%3E%3Ctext x='32' y='660' fill='%23f7f6f6' font-family='Helvetica,Arial,sans-serif' font-size='26'%3E${label}%3C/text%3E%3C/svg%3E`;
+    };
     poster.src = movie.poster;
     poster.alt = movie.title + " poster";
     [poster.width, poster.height] = movie.posterSize;

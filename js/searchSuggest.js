@@ -508,6 +508,7 @@ function createOption(entry, query, index, plotScore) {
   thumb.className = "ss-thumb";
   if (entry.item.poster) {
     const img = document.createElement("img");
+    img.referrerPolicy = "no-referrer";
     img.src = entry.item.poster;
     img.alt = "";
     img.loading = "lazy";
