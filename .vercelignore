@@ -1,0 +1,5 @@
+.env*
+server.py
+ai/
+DESIGN-*
+README.md

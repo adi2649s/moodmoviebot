@@ -1,0 +1,39 @@
+{
+  "rewrites": [
+    {
+      "source": "/watch/(.*)",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/movie/(.*)",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/tv/(.*)",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/search",
+      "destination": "/index.html"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        }
+      ]
+    }
+  ]
+}

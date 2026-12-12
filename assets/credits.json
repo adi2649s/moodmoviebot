@@ -1,0 +1,908 @@
+{
+  "artwork": [
+    {
+      "file": "assets/film/dune-two-poster.jpg",
+      "title": "Dune: Part Two",
+      "subject": "Theatrical or series artwork",
+      "sourcePage": "https://www.themoviedb.org/movie/693134-dune-part-two",
+      "metadataSource": "https://www.themoviedb.org/movie/693134-dune-part-two",
+      "imageSource": "https://media.themoviedb.org/t/p/w500/6izwz7rsy95ARzTR3poZ8H6c5pp.jpg",
+      "intrinsicSize": [
+        500,
+        750
+      ],
+      "author": null,
+      "rights": "Promotional artwork belongs to the respective rights holders. No separate open license is stated."
+    },
+    {
+      "file": "assets/film/dune-two-still.jpg",
+      "title": "Dune: Part Two",
+      "subject": "Promotional backdrop",
+      "sourcePage": "https://www.themoviedb.org/movie/693134-dune-part-two",
+      "metadataSource": "https://www.themoviedb.org/movie/693134-dune-part-two",
+      "imageSource": "https://media.themoviedb.org/t/p/w1280/eZ239CUp1d6OryZEBPnO2n87gMG.jpg",
+      "intrinsicSize": [
+        1280,
+        720
+      ],
+      "author": null,
+      "rights": "Promotional artwork belongs to the respective rights holders. No separate open license is stated."
+    },
+    {
+      "file": "assets/film/interstellar-poster.webp",
+      "title": "Interstellar",
+      "subject": "Theatrical or series artwork",
+      "sourcePage": "https://www.themoviedb.org/movie/157336-interstellar",
+      "metadataSource": "https://www.themoviedb.org/movie/157336-interstellar",
+      "imageSource": "https://media.themoviedb.org/t/p/w500/yQvGrMoipbRoddT0ZR8tPoR7NfX.jpg",
+      "intrinsicSize": [
+        500,
+        750
+      ],
+      "author": null,
+      "rights": "Promotional artwork belongs to the respective rights holders. No separate open license is stated."
+    },
+    {
+      "file": "assets/film/interstellar-still.webp",
+      "title": "Interstellar",
+      "subject": "Promotional backdrop",
+      "sourcePage": "https://www.themoviedb.org/movie/157336-interstellar",
+      "metadataSource": "https://www.themoviedb.org/movie/157336-interstellar",
+      "imageSource": "https://media.themoviedb.org/t/p/w780/8sNiAPPYU14PUepFNeSNGUTiHW.jpg",
+      "intrinsicSize": [
+        780,
+        439
+      ],
+      "author": null,
+      "rights": "Promotional artwork belongs to the respective rights holders. No separate open license is stated."
+    },
+    {
+      "file": "assets/film/blade-runner-2049-poster.webp",
+      "title": "Blade Runner 2049",
+      "subject": "Theatrical or series artwork",
+      "sourcePage": "https://www.themoviedb.org/movie/335984",
+      "metadataSource": "https://v3-cinemeta.strem.io/meta/movie/tt1856101.json",
+      "imageSource": "https://images.metahub.space/poster/medium/tt1856101/img",
+      "intrinsicSize": [
+        500,
+        750
+      ],
+      "author": null,
+      "rights": "Promotional artwork belongs to the respective rights holders. No separate open license is stated."
+    },
+    {
+      "file": "assets/film/blade-runner-2049-still.webp",
+      "title": "Blade Runner 2049",
+      "subject": "Promotional backdrop",
+      "sourcePage": "https://www.themoviedb.org/movie/335984",
+      "metadataSource": "https://v3-cinemeta.strem.io/meta/movie/tt1856101.json",
+      "imageSource": "https://images.metahub.space/background/medium/tt1856101/img",
+      "intrinsicSize": [
+        1000,
+        563
+      ],
+      "author": null,
+      "rights": "Promotional artwork belongs to the respective rights holders. No separate open license is stated."
+    },
+    {
+      "file": "assets/film/the-martian-poster.webp",
+      "title": "The Martian",
+      "subject": "Theatrical or series artwork",
+      "sourcePage": "https://www.themoviedb.org/movie/286217",
+      "metadataSource": "https://v3-cinemeta.strem.io/meta/movie/tt3659388.json",
+      "imageSource": "https://images.metahub.space/poster/medium/tt3659388/img",
+      "intrinsicSize": [
+        500,
+        750
+      ],
+      "author": null,
+      "rights": "Promotional artwork belongs to the respective rights holders. No separate open license is stated."
+    },
+    {
+      "file": "assets/film/the-martian-still.webp",
+      "title": "The Martian",
+      "subject": "Promotional backdrop",
+      "sourcePage": "https://www.themoviedb.org/movie/286217",
+      "metadataSource": "https://v3-cinemeta.strem.io/meta/movie/tt3659388.json",
+      "imageSource": "https://images.metahub.space/background/medium/tt3659388/img",
+      "intrinsicSize": [
+        1000,
+        563
+      ],
+      "author": null,
+      "rights": "Promotional artwork belongs to the respective rights holders. No separate open license is stated."
+    },
+    {
+      "file": "assets/film/arrival-poster.webp",
+      "title": "Arrival",
+      "subject": "Theatrical or series artwork",
+      "sourcePage": "https://www.themoviedb.org/movie/329865-arrival",
+      "metadataSource": "https://www.themoviedb.org/movie/329865-arrival",
+      "imageSource": "https://media.themoviedb.org/t/p/w500/pEzNVQfdzYDzVK0XqxERIw2x2se.jpg",
+      "intrinsicSize": [
+        500,
+        750
+      ],
+      "author": null,
+      "rights": "Promotional artwork belongs to the respective rights holders. No separate open license is stated."
+    },
+    {
+      "file": "assets/film/arrival-still.webp",
+      "title": "Arrival",
+      "subject": "Promotional backdrop",
+      "sourcePage": "https://www.themoviedb.org/movie/329865-arrival",
+      "metadataSource": "https://www.themoviedb.org/movie/329865-arrival",
+      "imageSource": "https://media.themoviedb.org/t/p/w780/8MUZz7oPXQftFTslZpRP3CVMOoq.jpg",
+      "intrinsicSize": [
+        780,
+        439
+      ],
+      "author": null,
+      "rights": "Promotional artwork belongs to the respective rights holders. No separate open license is stated."
+    },
+    {
+      "file": "assets/film/dune-poster.webp",
+      "title": "Dune",
+      "subject": "Theatrical or series artwork",
+      "sourcePage": "https://www.themoviedb.org/movie/438631",
+      "metadataSource": "https://v3-cinemeta.strem.io/meta/movie/tt1160419.json",
+      "imageSource": "https://images.metahub.space/poster/medium/tt1160419/img",
+      "intrinsicSize": [
+        500,
+        750
+      ],
+      "author": null,
+      "rights": "Promotional artwork belongs to the respective rights holders. No separate open license is stated."
+    },
+    {
+      "file": "assets/film/dune-still.webp",
+      "title": "Dune",
+      "subject": "Promotional backdrop",
+      "sourcePage": "https://www.themoviedb.org/movie/438631",
+      "metadataSource": "https://v3-cinemeta.strem.io/meta/movie/tt1160419.json",
+      "imageSource": "https://images.metahub.space/background/medium/tt1160419/img",
+      "intrinsicSize": [
+        1000,
+        563
+      ],
+      "author": null,
+      "rights": "Promotional artwork belongs to the respective rights holders. No separate open license is stated."
+    },
+    {
+      "file": "assets/film/walter-mitty-poster.webp",
+      "title": "The Secret Life of Walter Mitty",
+      "subject": "Theatrical or series artwork",
+      "sourcePage": "https://www.themoviedb.org/movie/116745",
+      "metadataSource": "https://v3-cinemeta.strem.io/meta/movie/tt0359950.json",
+      "imageSource": "https://images.metahub.space/poster/medium/tt0359950/img",
+      "intrinsicSize": [
+        500,
+        750
+      ],
+      "author": null,
+      "rights": "Promotional artwork belongs to the respective rights holders. No separate open license is stated."
+    },
+    {
+      "file": "assets/film/walter-mitty-still.webp",
+      "title": "The Secret Life of Walter Mitty",
+      "subject": "Promotional backdrop",
+      "sourcePage": "https://www.themoviedb.org/movie/116745",
+      "metadataSource": "https://v3-cinemeta.strem.io/meta/movie/tt0359950.json",
+      "imageSource": "https://images.metahub.space/background/medium/tt0359950/img",
+      "intrinsicSize": [
+        1000,
+        563
+      ],
+      "author": null,
+      "rights": "Promotional artwork belongs to the respective rights holders. No separate open license is stated."
+    },
+    {
+      "file": "assets/film/fellowship-poster.webp",
+      "title": "The Lord of the Rings: The Fellowship of the Ring",
+      "subject": "Theatrical or series artwork",
+      "sourcePage": "https://www.themoviedb.org/movie/120",
+      "metadataSource": "https://v3-cinemeta.strem.io/meta/movie/tt0120737.json",
+      "imageSource": "https://images.metahub.space/poster/medium/tt0120737/img",
+      "intrinsicSize": [
+        500,
+        750
+      ],
+      "author": null,
+      "rights": "Promotional artwork belongs to the respective rights holders. No separate open license is stated."
+    },
+    {
+      "file": "assets/film/fellowship-still.webp",
+      "title": "The Lord of the Rings: The Fellowship of the Ring",
+      "subject": "Promotional backdrop",
+      "sourcePage": "https://www.themoviedb.org/movie/120",
+      "metadataSource": "https://v3-cinemeta.strem.io/meta/movie/tt0120737.json",
+      "imageSource": "https://images.metahub.space/background/medium/tt0120737/img",
+      "intrinsicSize": [
+        1000,
+        563
+      ],
+      "author": null,
+      "rights": "Promotional artwork belongs to the respective rights holders. No separate open license is stated."
+    },
+    {
+      "file": "assets/film/foundation-poster.webp",
+      "title": "Foundation",
+      "subject": "Theatrical or series artwork",
+      "sourcePage": "https://www.themoviedb.org/tv/93740",
+      "metadataSource": "https://v3-cinemeta.strem.io/meta/series/tt0804484.json",
+      "imageSource": "https://images.metahub.space/poster/medium/tt0804484/img",
+      "intrinsicSize": [
+        500,
+        750
+      ],
+      "author": null,
+      "rights": "Promotional artwork belongs to the respective rights holders. No separate open license is stated."
+    },
+    {
+      "file": "assets/film/foundation-still.webp",
+      "title": "Foundation",
+      "subject": "Promotional backdrop",
+      "sourcePage": "https://www.themoviedb.org/tv/93740",
+      "metadataSource": "https://v3-cinemeta.strem.io/meta/series/tt0804484.json",
+      "imageSource": "https://images.metahub.space/background/medium/tt0804484/img",
+      "intrinsicSize": [
+        1000,
+        563
+      ],
+      "author": null,
+      "rights": "Promotional artwork belongs to the respective rights holders. No separate open license is stated."
+    },
+    {
+      "file": "assets/film/stranger-things-poster.webp",
+      "title": "Stranger Things",
+      "subject": "Theatrical or series artwork",
+      "sourcePage": "https://www.themoviedb.org/tv/66732",
+      "metadataSource": "https://v3-cinemeta.strem.io/meta/series/tt4574334.json",
+      "imageSource": "https://images.metahub.space/poster/medium/tt4574334/img",
+      "intrinsicSize": [
+        500,
+        750
+      ],
+      "author": null,
+      "rights": "Promotional artwork belongs to the respective rights holders. No separate open license is stated."
+    },
+    {
+      "file": "assets/film/stranger-things-still.webp",
+      "title": "Stranger Things",
+      "subject": "Promotional backdrop",
+      "sourcePage": "https://www.themoviedb.org/tv/66732",
+      "metadataSource": "https://v3-cinemeta.strem.io/meta/series/tt4574334.json",
+      "imageSource": "https://images.metahub.space/background/medium/tt4574334/img",
+      "intrinsicSize": [
+        1000,
+        563
+      ],
+      "author": null,
+      "rights": "Promotional artwork belongs to the respective rights holders. No separate open license is stated."
+    },
+    {
+      "file": "assets/film/paddington-two-poster.webp",
+      "title": "Paddington 2",
+      "subject": "Theatrical or series artwork",
+      "sourcePage": "https://www.themoviedb.org/movie/346648",
+      "metadataSource": "https://v3-cinemeta.strem.io/meta/movie/tt4468740.json",
+      "imageSource": "https://images.metahub.space/poster/medium/tt4468740/img",
+      "intrinsicSize": [
+        500,
+        750
+      ],
+      "author": null,
+      "rights": "Promotional artwork belongs to the respective rights holders. No separate open license is stated."
+    },
+    {
+      "file": "assets/film/paddington-two-still.webp",
+      "title": "Paddington 2",
+      "subject": "Promotional backdrop",
+      "sourcePage": "https://www.themoviedb.org/movie/346648",
+      "metadataSource": "https://v3-cinemeta.strem.io/meta/movie/tt4468740.json",
+      "imageSource": "https://images.metahub.space/background/medium/tt4468740/img",
+      "intrinsicSize": [
+        1000,
+        563
+      ],
+      "author": null,
+      "rights": "Promotional artwork belongs to the respective rights holders. No separate open license is stated."
+    },
+    {
+      "file": "assets/film/grand-budapest-poster.webp",
+      "title": "The Grand Budapest Hotel",
+      "subject": "Theatrical or series artwork",
+      "sourcePage": "https://www.themoviedb.org/movie/120467",
+      "metadataSource": "https://v3-cinemeta.strem.io/meta/movie/tt2278388.json",
+      "imageSource": "https://images.metahub.space/poster/medium/tt2278388/img",
+      "intrinsicSize": [
+        500,
+        750
+      ],
+      "author": null,
+      "rights": "Promotional artwork belongs to the respective rights holders. No separate open license is stated."
+    },
+    {
+      "file": "assets/film/grand-budapest-still.webp",
+      "title": "The Grand Budapest Hotel",
+      "subject": "Promotional backdrop",
+      "sourcePage": "https://www.themoviedb.org/movie/120467",
+      "metadataSource": "https://v3-cinemeta.strem.io/meta/movie/tt2278388.json",
+      "imageSource": "https://images.metahub.space/background/medium/tt2278388/img",
+      "intrinsicSize": [
+        1000,
+        563
+      ],
+      "author": null,
+      "rights": "Promotional artwork belongs to the respective rights holders. No separate open license is stated."
+    },
+    {
+      "file": "assets/film/ted-lasso-poster.webp",
+      "title": "Ted Lasso",
+      "subject": "Theatrical or series artwork",
+      "sourcePage": "https://www.themoviedb.org/tv/97546",
+      "metadataSource": "https://v3-cinemeta.strem.io/meta/series/tt10986410.json",
+      "imageSource": "https://images.metahub.space/poster/medium/tt10986410/img",
+      "intrinsicSize": [
+        500,
+        750
+      ],
+      "author": null,
+      "rights": "Promotional artwork belongs to the respective rights holders. No separate open license is stated."
+    },
+    {
+      "file": "assets/film/ted-lasso-still.webp",
+      "title": "Ted Lasso",
+      "subject": "Promotional backdrop",
+      "sourcePage": "https://www.themoviedb.org/tv/97546",
+      "metadataSource": "https://v3-cinemeta.strem.io/meta/series/tt10986410.json",
+      "imageSource": "https://images.metahub.space/background/medium/tt10986410/img",
+      "intrinsicSize": [
+        1000,
+        563
+      ],
+      "author": null,
+      "rights": "Promotional artwork belongs to the respective rights holders. No separate open license is stated."
+    },
+    {
+      "file": "assets/film/fantastic-mr-fox-poster.webp",
+      "title": "Fantastic Mr. Fox",
+      "subject": "Theatrical or series artwork",
+      "sourcePage": "https://www.themoviedb.org/movie/10315",
+      "metadataSource": "https://v3-cinemeta.strem.io/meta/movie/tt0432283.json",
+      "imageSource": "https://images.metahub.space/poster/medium/tt0432283/img",
+      "intrinsicSize": [
+        500,
+        750
+      ],
+      "author": null,
+      "rights": "Promotional artwork belongs to the respective rights holders. No separate open license is stated."
+    },
+    {
+      "file": "assets/film/fantastic-mr-fox-still.webp",
+      "title": "Fantastic Mr. Fox",
+      "subject": "Promotional backdrop",
+      "sourcePage": "https://www.themoviedb.org/movie/10315",
+      "metadataSource": "https://v3-cinemeta.strem.io/meta/movie/tt0432283.json",
+      "imageSource": "https://images.metahub.space/background/medium/tt0432283/img",
+      "intrinsicSize": [
+        1000,
+        563
+      ],
+      "author": null,
+      "rights": "Promotional artwork belongs to the respective rights holders. No separate open license is stated."
+    },
+    {
+      "file": "assets/film/soul-poster.webp",
+      "title": "Soul",
+      "subject": "Theatrical or series artwork",
+      "sourcePage": "https://www.themoviedb.org/movie/508442",
+      "metadataSource": "https://v3-cinemeta.strem.io/meta/movie/tt2948372.json",
+      "imageSource": "https://images.metahub.space/poster/medium/tt2948372/img",
+      "intrinsicSize": [
+        500,
+        750
+      ],
+      "author": null,
+      "rights": "Promotional artwork belongs to the respective rights holders. No separate open license is stated."
+    },
+    {
+      "file": "assets/film/soul-still.webp",
+      "title": "Soul",
+      "subject": "Promotional backdrop",
+      "sourcePage": "https://www.themoviedb.org/movie/508442",
+      "metadataSource": "https://v3-cinemeta.strem.io/meta/movie/tt2948372.json",
+      "imageSource": "https://images.metahub.space/background/medium/tt2948372/img",
+      "intrinsicSize": [
+        1000,
+        563
+      ],
+      "author": null,
+      "rights": "Promotional artwork belongs to the respective rights holders. No separate open license is stated."
+    },
+    {
+      "file": "assets/film/amelie-poster.webp",
+      "title": "Amélie",
+      "subject": "Theatrical or series artwork",
+      "sourcePage": "https://www.themoviedb.org/movie/194",
+      "metadataSource": "https://v3-cinemeta.strem.io/meta/movie/tt0211915.json",
+      "imageSource": "https://images.metahub.space/poster/medium/tt0211915/img",
+      "intrinsicSize": [
+        500,
+        750
+      ],
+      "author": null,
+      "rights": "Promotional artwork belongs to the respective rights holders. No separate open license is stated."
+    },
+    {
+      "file": "assets/film/amelie-still.webp",
+      "title": "Amélie",
+      "subject": "Promotional backdrop",
+      "sourcePage": "https://www.themoviedb.org/movie/194",
+      "metadataSource": "https://v3-cinemeta.strem.io/meta/movie/tt0211915.json",
+      "imageSource": "https://images.metahub.space/background/medium/tt0211915/img",
+      "intrinsicSize": [
+        1000,
+        563
+      ],
+      "author": null,
+      "rights": "Promotional artwork belongs to the respective rights holders. No separate open license is stated."
+    },
+    {
+      "file": "assets/film/la-la-land-poster.webp",
+      "title": "La La Land",
+      "subject": "Theatrical or series artwork",
+      "sourcePage": "https://www.themoviedb.org/movie/313369",
+      "metadataSource": "https://v3-cinemeta.strem.io/meta/movie/tt3783958.json",
+      "imageSource": "https://images.metahub.space/poster/medium/tt3783958/img",
+      "intrinsicSize": [
+        500,
+        750
+      ],
+      "author": null,
+      "rights": "Promotional artwork belongs to the respective rights holders. No separate open license is stated."
+    },
+    {
+      "file": "assets/film/la-la-land-still.webp",
+      "title": "La La Land",
+      "subject": "Promotional backdrop",
+      "sourcePage": "https://www.themoviedb.org/movie/313369",
+      "metadataSource": "https://v3-cinemeta.strem.io/meta/movie/tt3783958.json",
+      "imageSource": "https://images.metahub.space/background/medium/tt3783958/img",
+      "intrinsicSize": [
+        1000,
+        563
+      ],
+      "author": null,
+      "rights": "Promotional artwork belongs to the respective rights holders. No separate open license is stated."
+    },
+    {
+      "file": "assets/film/before-sunrise-poster.webp",
+      "title": "Before Sunrise",
+      "subject": "Theatrical or series artwork",
+      "sourcePage": "https://www.themoviedb.org/movie/76",
+      "metadataSource": "https://v3-cinemeta.strem.io/meta/movie/tt0112471.json",
+      "imageSource": "https://images.metahub.space/poster/medium/tt0112471/img",
+      "intrinsicSize": [
+        500,
+        750
+      ],
+      "author": null,
+      "rights": "Promotional artwork belongs to the respective rights holders. No separate open license is stated."
+    },
+    {
+      "file": "assets/film/before-sunrise-still.webp",
+      "title": "Before Sunrise",
+      "subject": "Promotional backdrop",
+      "sourcePage": "https://www.themoviedb.org/movie/76",
+      "metadataSource": "https://v3-cinemeta.strem.io/meta/movie/tt0112471.json",
+      "imageSource": "https://images.metahub.space/background/medium/tt0112471/img",
+      "intrinsicSize": [
+        1000,
+        563
+      ],
+      "author": null,
+      "rights": "Promotional artwork belongs to the respective rights holders. No separate open license is stated."
+    },
+    {
+      "file": "assets/film/pride-prejudice-poster.webp",
+      "title": "Pride & Prejudice",
+      "subject": "Theatrical or series artwork",
+      "sourcePage": "https://www.themoviedb.org/movie/4348",
+      "metadataSource": "https://v3-cinemeta.strem.io/meta/movie/tt0414387.json",
+      "imageSource": "https://images.metahub.space/poster/medium/tt0414387/img",
+      "intrinsicSize": [
+        500,
+        750
+      ],
+      "author": null,
+      "rights": "Promotional artwork belongs to the respective rights holders. No separate open license is stated."
+    },
+    {
+      "file": "assets/film/pride-prejudice-still.webp",
+      "title": "Pride & Prejudice",
+      "subject": "Promotional backdrop",
+      "sourcePage": "https://www.themoviedb.org/movie/4348",
+      "metadataSource": "https://v3-cinemeta.strem.io/meta/movie/tt0414387.json",
+      "imageSource": "https://images.metahub.space/background/medium/tt0414387/img",
+      "intrinsicSize": [
+        1000,
+        563
+      ],
+      "author": null,
+      "rights": "Promotional artwork belongs to the respective rights holders. No separate open license is stated."
+    },
+    {
+      "file": "assets/film/normal-people-poster.webp",
+      "title": "Normal People",
+      "subject": "Theatrical or series artwork",
+      "sourcePage": "https://www.themoviedb.org/tv/89905",
+      "metadataSource": "https://v3-cinemeta.strem.io/meta/series/tt9059760.json",
+      "imageSource": "https://images.metahub.space/poster/medium/tt9059760/img",
+      "intrinsicSize": [
+        500,
+        750
+      ],
+      "author": null,
+      "rights": "Promotional artwork belongs to the respective rights holders. No separate open license is stated."
+    },
+    {
+      "file": "assets/film/normal-people-still.webp",
+      "title": "Normal People",
+      "subject": "Promotional backdrop",
+      "sourcePage": "https://www.themoviedb.org/tv/89905",
+      "metadataSource": "https://v3-cinemeta.strem.io/meta/series/tt9059760.json",
+      "imageSource": "https://images.metahub.space/background/medium/tt9059760/img",
+      "intrinsicSize": [
+        1000,
+        563
+      ],
+      "author": null,
+      "rights": "Promotional artwork belongs to the respective rights holders. No separate open license is stated."
+    },
+    {
+      "file": "assets/film/about-time-poster.webp",
+      "title": "About Time",
+      "subject": "Theatrical or series artwork",
+      "sourcePage": "https://www.themoviedb.org/movie/122906",
+      "metadataSource": "https://v3-cinemeta.strem.io/meta/movie/tt2194499.json",
+      "imageSource": "https://images.metahub.space/poster/medium/tt2194499/img",
+      "intrinsicSize": [
+        500,
+        750
+      ],
+      "author": null,
+      "rights": "Promotional artwork belongs to the respective rights holders. No separate open license is stated."
+    },
+    {
+      "file": "assets/film/about-time-still.webp",
+      "title": "About Time",
+      "subject": "Promotional backdrop",
+      "sourcePage": "https://www.themoviedb.org/movie/122906",
+      "metadataSource": "https://v3-cinemeta.strem.io/meta/movie/tt2194499.json",
+      "imageSource": "https://images.metahub.space/background/medium/tt2194499/img",
+      "intrinsicSize": [
+        1000,
+        563
+      ],
+      "author": null,
+      "rights": "Promotional artwork belongs to the respective rights holders. No separate open license is stated."
+    },
+    {
+      "file": "assets/film/kiki-poster.webp",
+      "title": "Kiki's Delivery Service",
+      "subject": "Theatrical or series artwork",
+      "sourcePage": "https://www.themoviedb.org/movie/16859",
+      "metadataSource": "https://v3-cinemeta.strem.io/meta/movie/tt0097814.json",
+      "imageSource": "https://images.metahub.space/poster/medium/tt0097814/img",
+      "intrinsicSize": [
+        500,
+        750
+      ],
+      "author": null,
+      "rights": "Promotional artwork belongs to the respective rights holders. No separate open license is stated."
+    },
+    {
+      "file": "assets/film/kiki-still.webp",
+      "title": "Kiki's Delivery Service",
+      "subject": "Promotional backdrop",
+      "sourcePage": "https://www.themoviedb.org/movie/16859",
+      "metadataSource": "https://v3-cinemeta.strem.io/meta/movie/tt0097814.json",
+      "imageSource": "https://images.metahub.space/background/medium/tt0097814/img",
+      "intrinsicSize": [
+        1000,
+        563
+      ],
+      "author": null,
+      "rights": "Promotional artwork belongs to the respective rights holders. No separate open license is stated."
+    },
+    {
+      "file": "assets/film/chef-poster.webp",
+      "title": "Chef",
+      "subject": "Theatrical or series artwork",
+      "sourcePage": "https://www.themoviedb.org/movie/212778",
+      "metadataSource": "https://v3-cinemeta.strem.io/meta/movie/tt2883512.json",
+      "imageSource": "https://images.metahub.space/poster/medium/tt2883512/img",
+      "intrinsicSize": [
+        500,
+        750
+      ],
+      "author": null,
+      "rights": "Promotional artwork belongs to the respective rights holders. No separate open license is stated."
+    },
+    {
+      "file": "assets/film/chef-still.webp",
+      "title": "Chef",
+      "subject": "Promotional backdrop",
+      "sourcePage": "https://www.themoviedb.org/movie/212778",
+      "metadataSource": "https://v3-cinemeta.strem.io/meta/movie/tt2883512.json",
+      "imageSource": "https://images.metahub.space/background/medium/tt2883512/img",
+      "intrinsicSize": [
+        1000,
+        563
+      ],
+      "author": null,
+      "rights": "Promotional artwork belongs to the respective rights holders. No separate open license is stated."
+    },
+    {
+      "file": "assets/film/only-murders-poster.webp",
+      "title": "Only Murders in the Building",
+      "subject": "Theatrical or series artwork",
+      "sourcePage": "https://www.themoviedb.org/tv/107113",
+      "metadataSource": "https://v3-cinemeta.strem.io/meta/series/tt12851524.json",
+      "imageSource": "https://images.metahub.space/poster/medium/tt12851524/img",
+      "intrinsicSize": [
+        500,
+        750
+      ],
+      "author": null,
+      "rights": "Promotional artwork belongs to the respective rights holders. No separate open license is stated."
+    },
+    {
+      "file": "assets/film/only-murders-still.webp",
+      "title": "Only Murders in the Building",
+      "subject": "Promotional backdrop",
+      "sourcePage": "https://www.themoviedb.org/tv/107113",
+      "metadataSource": "https://v3-cinemeta.strem.io/meta/series/tt12851524.json",
+      "imageSource": "https://images.metahub.space/background/medium/tt12851524/img",
+      "intrinsicSize": [
+        1000,
+        563
+      ],
+      "author": null,
+      "rights": "Promotional artwork belongs to the respective rights holders. No separate open license is stated."
+    },
+    {
+      "file": "assets/film/inception-poster.webp",
+      "title": "Inception",
+      "subject": "Theatrical or series artwork",
+      "sourcePage": "https://www.themoviedb.org/movie/27205",
+      "metadataSource": "https://v3-cinemeta.strem.io/meta/movie/tt1375666.json",
+      "imageSource": "https://images.metahub.space/poster/medium/tt1375666/img",
+      "intrinsicSize": [
+        500,
+        750
+      ],
+      "author": null,
+      "rights": "Promotional artwork belongs to the respective rights holders. No separate open license is stated."
+    },
+    {
+      "file": "assets/film/inception-still.webp",
+      "title": "Inception",
+      "subject": "Promotional backdrop",
+      "sourcePage": "https://www.themoviedb.org/movie/27205",
+      "metadataSource": "https://v3-cinemeta.strem.io/meta/movie/tt1375666.json",
+      "imageSource": "https://images.metahub.space/background/medium/tt1375666/img",
+      "intrinsicSize": [
+        1000,
+        563
+      ],
+      "author": null,
+      "rights": "Promotional artwork belongs to the respective rights holders. No separate open license is stated."
+    },
+    {
+      "file": "assets/film/knives-out-poster.webp",
+      "title": "Knives Out",
+      "subject": "Theatrical or series artwork",
+      "sourcePage": "https://www.themoviedb.org/movie/546554",
+      "metadataSource": "https://v3-cinemeta.strem.io/meta/movie/tt8946378.json",
+      "imageSource": "https://images.metahub.space/poster/medium/tt8946378/img",
+      "intrinsicSize": [
+        500,
+        750
+      ],
+      "author": null,
+      "rights": "Promotional artwork belongs to the respective rights holders. No separate open license is stated."
+    },
+    {
+      "file": "assets/film/knives-out-still.webp",
+      "title": "Knives Out",
+      "subject": "Promotional backdrop",
+      "sourcePage": "https://www.themoviedb.org/movie/546554",
+      "metadataSource": "https://v3-cinemeta.strem.io/meta/movie/tt8946378.json",
+      "imageSource": "https://images.metahub.space/background/medium/tt8946378/img",
+      "intrinsicSize": [
+        1000,
+        563
+      ],
+      "author": null,
+      "rights": "Promotional artwork belongs to the respective rights holders. No separate open license is stated."
+    },
+    {
+      "file": "assets/film/severance-poster.webp",
+      "title": "Severance",
+      "subject": "Theatrical or series artwork",
+      "sourcePage": "https://www.themoviedb.org/tv/95396",
+      "metadataSource": "https://v3-cinemeta.strem.io/meta/series/tt11280740.json",
+      "imageSource": "https://images.metahub.space/poster/medium/tt11280740/img",
+      "intrinsicSize": [
+        500,
+        750
+      ],
+      "author": null,
+      "rights": "Promotional artwork belongs to the respective rights holders. No separate open license is stated."
+    },
+    {
+      "file": "assets/film/severance-still.webp",
+      "title": "Severance",
+      "subject": "Promotional backdrop",
+      "sourcePage": "https://www.themoviedb.org/tv/95396",
+      "metadataSource": "https://v3-cinemeta.strem.io/meta/series/tt11280740.json",
+      "imageSource": "https://images.metahub.space/background/medium/tt11280740/img",
+      "intrinsicSize": [
+        1000,
+        563
+      ],
+      "author": null,
+      "rights": "Promotional artwork belongs to the respective rights holders. No separate open license is stated."
+    },
+    {
+      "file": "assets/film/dark-knight-poster.webp",
+      "title": "The Dark Knight",
+      "subject": "Theatrical or series artwork",
+      "sourcePage": "https://www.themoviedb.org/movie/155",
+      "metadataSource": "https://v3-cinemeta.strem.io/meta/movie/tt0468569.json",
+      "imageSource": "https://images.metahub.space/poster/medium/tt0468569/img",
+      "intrinsicSize": [
+        500,
+        750
+      ],
+      "author": null,
+      "rights": "Promotional artwork belongs to the respective rights holders. No separate open license is stated."
+    },
+    {
+      "file": "assets/film/dark-knight-still.webp",
+      "title": "The Dark Knight",
+      "subject": "Promotional backdrop",
+      "sourcePage": "https://www.themoviedb.org/movie/155",
+      "metadataSource": "https://v3-cinemeta.strem.io/meta/movie/tt0468569.json",
+      "imageSource": "https://images.metahub.space/background/medium/tt0468569/img",
+      "intrinsicSize": [
+        1000,
+        563
+      ],
+      "author": null,
+      "rights": "Promotional artwork belongs to the respective rights holders. No separate open license is stated."
+    },
+    {
+      "file": "assets/film/past-lives-poster.webp",
+      "title": "Past Lives",
+      "subject": "Theatrical or series artwork",
+      "sourcePage": "https://www.themoviedb.org/movie/666277",
+      "metadataSource": "https://v3-cinemeta.strem.io/meta/movie/tt13238346.json",
+      "imageSource": "https://images.metahub.space/poster/medium/tt13238346/img",
+      "intrinsicSize": [
+        500,
+        750
+      ],
+      "author": null,
+      "rights": "Promotional artwork belongs to the respective rights holders. No separate open license is stated."
+    },
+    {
+      "file": "assets/film/past-lives-still.webp",
+      "title": "Past Lives",
+      "subject": "Promotional backdrop",
+      "sourcePage": "https://www.themoviedb.org/movie/666277",
+      "metadataSource": "https://v3-cinemeta.strem.io/meta/movie/tt13238346.json",
+      "imageSource": "https://images.metahub.space/background/medium/tt13238346/img",
+      "intrinsicSize": [
+        1000,
+        563
+      ],
+      "author": null,
+      "rights": "Promotional artwork belongs to the respective rights holders. No separate open license is stated."
+    },
+    {
+      "file": "assets/film/her-poster.webp",
+      "title": "Her",
+      "subject": "Theatrical or series artwork",
+      "sourcePage": "https://www.themoviedb.org/movie/152601",
+      "metadataSource": "https://v3-cinemeta.strem.io/meta/movie/tt1798709.json",
+      "imageSource": "https://images.metahub.space/poster/medium/tt1798709/img",
+      "intrinsicSize": [
+        500,
+        750
+      ],
+      "author": null,
+      "rights": "Promotional artwork belongs to the respective rights holders. No separate open license is stated."
+    },
+    {
+      "file": "assets/film/her-still.webp",
+      "title": "Her",
+      "subject": "Promotional backdrop",
+      "sourcePage": "https://www.themoviedb.org/movie/152601",
+      "metadataSource": "https://v3-cinemeta.strem.io/meta/movie/tt1798709.json",
+      "imageSource": "https://images.metahub.space/background/medium/tt1798709/img",
+      "intrinsicSize": [
+        1000,
+        563
+      ],
+      "author": null,
+      "rights": "Promotional artwork belongs to the respective rights holders. No separate open license is stated."
+    },
+    {
+      "file": "assets/film/perfect-days-poster.webp",
+      "title": "Perfect Days",
+      "subject": "Theatrical or series artwork",
+      "sourcePage": "https://www.themoviedb.org/movie/976893",
+      "metadataSource": "https://v3-cinemeta.strem.io/meta/movie/tt27503384.json",
+      "imageSource": "https://images.metahub.space/poster/medium/tt27503384/img",
+      "intrinsicSize": [
+        500,
+        750
+      ],
+      "author": null,
+      "rights": "Promotional artwork belongs to the respective rights holders. No separate open license is stated."
+    },
+    {
+      "file": "assets/film/perfect-days-still.webp",
+      "title": "Perfect Days",
+      "subject": "Promotional backdrop",
+      "sourcePage": "https://www.themoviedb.org/movie/976893",
+      "metadataSource": "https://v3-cinemeta.strem.io/meta/movie/tt27503384.json",
+      "imageSource": "https://images.metahub.space/background/medium/tt27503384/img",
+      "intrinsicSize": [
+        1000,
+        563
+      ],
+      "author": null,
+      "rights": "Promotional artwork belongs to the respective rights holders. No separate open license is stated."
+    },
+    {
+      "file": "assets/film/over-garden-wall-poster.webp",
+      "title": "Over the Garden Wall",
+      "subject": "Theatrical or series artwork",
+      "sourcePage": "https://www.themoviedb.org/tv/61617",
+      "metadataSource": "https://v3-cinemeta.strem.io/meta/series/tt3718778.json",
+      "imageSource": "https://images.metahub.space/poster/medium/tt3718778/img",
+      "intrinsicSize": [
+        500,
+        750
+      ],
+      "author": null,
+      "rights": "Promotional artwork belongs to the respective rights holders. No separate open license is stated."
+    },
+    {
+      "file": "assets/film/over-garden-wall-still.webp",
+      "title": "Over the Garden Wall",
+      "subject": "Promotional backdrop",
+      "sourcePage": "https://www.themoviedb.org/tv/61617",
+      "metadataSource": "https://v3-cinemeta.strem.io/meta/series/tt3718778.json",
+      "imageSource": "https://images.metahub.space/background/medium/tt3718778/img",
+      "intrinsicSize": [
+        1000,
+        563
+      ],
+      "author": null,
+      "rights": "Promotional artwork belongs to the respective rights holders. No separate open license is stated."
+    },
+    {
+      "file": "assets/tmdb.svg",
+      "title": "TMDB primary long logo",
+      "sourcePage": "https://www.themoviedb.org/about/logos-attribution",
+      "imageSource": "https://www.themoviedb.org/assets/v4/logos/v2/blue_long_2-9665a76b1ae401a510ec1e0ca40ddcb3b0cfe45f1d51b77a308fea0845885648.svg",
+      "author": "The Movie Database",
+      "rights": "TMDB brand attribution guidelines."
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Runtime user & session data
+data/
+ai/feedback_pending.jsonl
+
+# Python & OS artifacts
+__pycache__/
+*.py[cod]
+.DS_Store
+.freebuff/
+
+# Unofficial external link pages (never expose/commit)
+streaming-library*.html

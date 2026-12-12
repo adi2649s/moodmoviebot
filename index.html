@@ -1,0 +1,469 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#141414">
+  <meta name="description" content="Find a movie or TV show for your mood. Explore recommendations, fine-tune your filters, and keep your favorites together.">
+  <meta property="og:title" content="MoodMovieBot · Discover & Stream">
+  <meta property="og:description" content="Find a movie or TV show for your mood with curated recommendations and cinema companion chat.">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary_large_image">
+  <title>MoodMovieBot · Discover & Stream</title>
+  <script src="js/boot.js?v=1"></script>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect x='3' y='14' width='34' height='22' rx='4' fill='%23e50914'/%3E%3Cpath d='M3 7 35 1l2 10-32 6z' fill='%23fe4956'/%3E%3Cpath d='m16 19 10 5-10 6z' fill='white'/%3E%3C/svg%3E">
+  <style>
+/* OD-LAYOUT-PRIMITIVES v1 — structure only: display, flex/grid, overflow, wrapping, ratio, geometry.
+   Put this @layer first; product CSS outside the layer wins ordinary layout rules.
+   Native hidden and closed-dialog states take precedence over component display rules. */
+@layer od-layout {
+  [hidden]:not([hidden="until-found" i]) { display: none !important; }
+  dialog:not([open]) { display: none !important; }
+
+  :where(.od-stack,.od-row,.od-row-top,.od-cluster,.od-grid,.od-field,.od-stat,.od-cell,.od-tile) > :where(*) { min-width: 0; }
+
+  /* containers */
+  .od-stack   { display: flex; flex-direction: column; gap: var(--od-gap, 8px); }
+  .od-row     { display: flex; align-items: center; gap: var(--od-gap, 8px); }
+  .od-row-top { display: flex; align-items: flex-start; gap: var(--od-gap, 8px); }
+  .od-cluster { display: flex; flex-wrap: wrap; align-items: center; gap: var(--od-gap, 8px); }
+  .od-fill    { flex: 1 1 0; min-width: 0; }
+  .od-fixed   { flex: none; }
+  .od-grid    { display: grid; gap: var(--od-gap, 12px); grid-template-columns: repeat(var(--od-cols, 3), minmax(0, 1fr)); }
+
+  /* stacked information: each piece is its own line — never sibling inline spans */
+  .od-stat, .od-field, .od-cell { display: grid; gap: var(--od-gap, 2px); }
+  :where(.od-stat,.od-field,.od-cell) > :where(*) { display: block; }
+  .od-tile { display: grid; grid-template-rows: auto 1fr; }
+  :where(.od-tile) > :where(*) { display: block; }
+
+  /* media keeps its intrinsic ratio by default; never a distorted or cropped
+     cover by accident. height:auto lets the ratio win over an <img height="…">
+     attribute. Cropping to a uniform box is an explicit opt-in: set --od-ratio
+     AND add .od-media-cover together (per the core rule, only where a crop is
+     deliberate — tile thumbs, decorative fills — never on full-frame content). */
+  .od-media { display: block; width: 100%; height: auto; aspect-ratio: var(--od-ratio, auto); }
+  .od-media-cover { object-fit: cover; }
+
+  /* functional inline SVG icons opt into bounded geometry; content SVGs keep their own */
+  .od-icon { display: inline-block; inline-size: var(--od-icon-size, 1em); block-size: var(--od-icon-size, 1em); flex: none; }
+
+  /* data text only — authored copy is rewritten to its budget instead */
+  .od-truncate { display: block; max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .od-clamp-2, .od-clamp-3 { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+  .od-clamp-2 { -webkit-line-clamp: 2; }
+  .od-clamp-3 { -webkit-line-clamp: 3; }
+  .od-lines-2 { min-height: calc(2 * 1.4em); }   /* block-level reservation for a shared baseline */
+  .od-nowrap  { white-space: nowrap; }           /* 数字+单位 · 价格+起 · 日期+星期 */
+  .od-keep    { word-break: keep-all; overflow-wrap: anywhere; } /* CJK labels break at spaces / <wbr> first */
+
+  /* screen skeleton (optional): bars take their own space, the middle scrolls — no padding guessed for chrome */
+  .od-screen { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; height: 100%; }
+  .od-scroll { overflow-y: auto; overscroll-behavior: contain; min-height: 0; }
+
+  /* horizontal rail: the next item peeks at the edge; trailing room survives overflow */
+  .od-rail { display: flex; gap: var(--od-gap, 8px); overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none;
+             padding-inline: var(--od-rail-pad, 16px); scroll-padding-inline: var(--od-rail-pad, 16px); }
+  .od-rail::-webkit-scrollbar { display: none; }
+  :where(.od-rail) > :where(*) { flex: none; scroll-snap-align: start; }
+  :where(.od-rail) > :where(:last-child) { margin-inline-end: var(--od-rail-pad, 16px); }
+
+  .od-spacer { flex: none; visibility: hidden; pointer-events: none; }
+  .od-touch  { min-width: 44px; min-height: 44px; }
+}
+:root [hidden]:where(:not([hidden="until-found" i])) { display: none; }
+/* /OD-LAYOUT-PRIMITIVES v1 */
+
+  </style>
+  <link rel="preload" as="font" type="font/ttf" href="assets/fonts/CourierPrime-Bold.ttf" crossorigin>
+  <link rel="stylesheet" href="styles.css?v=12">
+  <link rel="stylesheet" href="winter.css?v=12">
+  <link rel="stylesheet" href="player.css?v=12">
+  <link rel="stylesheet" href="search-suggest.css?v=1">
+  <link rel="stylesheet" href="chat.css?v=1">
+  <link rel="stylesheet" href="login.css?v=1">
+</head>
+<body>
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6"/></symbol>
+      <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m16.3 7.7-2.9 5.7-5.7 2.9 2.9-5.7z"/></symbol>
+      <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.5 1.5m11.2 11.2 1.5 1.5M4.9 19.1l1.5-1.5m11.2-11.2 1.5-1.5"/></symbol>
+      <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.4 14.1A8.7 8.7 0 0 1 9.9 3.6a8.9 8.9 0 1 0 10.5 10.5Z"/></symbol>
+      <symbol id="i-heart" viewBox="0 0 24 24"><path d="M20.6 5.5c-1.9-2-5.1-1.9-7.1.1L12 7.2l-1.5-1.6c-2-2-5.2-2.1-7.1-.1-1.9 2-1.8 5 .1 7L12 21l8.5-8.5c1.9-2 2-5 .1-7Z"/></symbol>
+      <symbol id="i-heart-fill" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M20.6 5.5c-1.9-2-5.1-1.9-7.1.1L12 7.2l-1.5-1.6c-2-2-5.2-2.1-7.1-.1-1.9 2-1.8 5 .1 7L12 21l8.5-8.5c1.9-2 2-5 .1-7Z"/></symbol>
+      <symbol id="i-coffee" viewBox="0 0 24 24"><path d="M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5Zm13 1h1.5a2.5 2.5 0 0 1 0 5H17M3 22h16M8 3v3m4-4v4"/></symbol>
+      <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M8.3 15.8a6.8 6.8 0 1 1 7.4 0c-.9.6-1.3 1.2-1.3 2.2H9.6c0-1-.4-1.6-1.3-2.2ZM10 21h4m-5-3h6"/></symbol>
+      <symbol id="i-bolt" viewBox="0 0 24 24"><path d="m13.7 2.5-10 11.4h7.2l-.7 7.6 10.1-12.1H13Z"/></symbol>
+      <symbol id="i-rain" viewBox="0 0 24 24"><path d="M5.5 15a4 4 0 0 1-1-7.8A6 6 0 0 1 16 6a4.5 4.5 0 1 1 2.5 8.9M8 16l-1 2.5m6-2.5-1 2.5m6-2.5-1 2.5"/></symbol>
+      <symbol id="i-filter" viewBox="0 0 24 24"><path d="M3 6h4m5 0h9M3 12h10m5 0h3M3 18h3m5 0h10"/><circle cx="9.5" cy="6" r="2.3"/><circle cx="15.5" cy="12" r="2.3"/><circle cx="8.5" cy="18" r="2.3"/></symbol>
+      <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.7"/><path d="m16 16 4.7 4.7"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.3 4.3L19 7.1"/></symbol>
+      <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+      <symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="m14.5 5.5-6.5 6.5 6.5 6.5"/></symbol>
+      <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></symbol>
+      <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M6 4.7c0-1.1 1.2-1.7 2.1-1.2l12.3 7.3c.9.5.9 1.9 0 2.4L8.1 20.5C7.2 21 6 20.4 6 19.3Z"/></symbol>
+      <symbol id="i-share" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.5 6.8-4m-6.8 7 6.8 4"/></symbol>
+      <symbol id="i-star" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="m12 1.8 3.1 6.3 7 1-5 5 1.1 7-6.2-3.3L5.8 21l1.2-6.9-5.1-5 7-1Z"/></symbol>
+      <symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+      <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></symbol>
+      <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 3h7v7m-1-6L10.5 13.5M10 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/></symbol>
+      <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 0 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.2a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 0 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.2a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 0 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3h.1a1.7 1.7 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.2a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 0 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.2a1.7 1.7 0 0 0-1.4 1Z"/></symbol>
+      <symbol id="profile-art" viewBox="0 0 40 40">
+        <circle cx="20" cy="20" r="20" fill="#e9a08b"/>
+        <path d="M0 29c8 1 13 5 16 13H0zM24 42c1-8 8-14 17-15v15z" fill="#ab564a"/>
+        <path d="M3 7c4-4 8-5 14-5M29 3c4 2 7 5 8 8" fill="none" stroke="#fbc4aa" stroke-width="3" stroke-linecap="round"/>
+        <rect x="10" y="15" width="3.5" height="5" rx="1.7" fill="#392b28"/><rect x="26" y="15" width="3.5" height="5" rx="1.7" fill="#392b28"/>
+        <path d="M14 25c3.7 3.9 8 3.9 12-.3" fill="none" stroke="#392b28" stroke-width="2.1" stroke-linecap="round"/>
+      </symbol>
+    </defs>
+  </svg>
+  <canvas id="snowfall" class="snowfall" width="1" height="1" aria-hidden="true"></canvas>
+  <div class="snow-bank-wrap" id="snow-bank-wrap" aria-hidden="true">
+    <canvas id="snow-bank" class="snow-bank" width="1" height="1"></canvas>
+  </div>
+  <div id="login-root" hidden></div>
+  <a class="skip" href="#recommendation">Skip to recommendation</a>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" id="home-link" href="#discover" aria-label="MoodMovieBot home">
+        <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true">
+          <path d="M3.2 16h33.5v16.5a4.2 4.2 0 0 1-4.2 4.2H7.4a4.2 4.2 0 0 1-4.2-4.2z" fill="#ef2334"/>
+          <path d="M2.6 8.6 34.8 2.3l1.6 8.4-32.2 6.2Z" fill="#fc4554"/>
+          <path d="m8 7.5 4.9-.9 5.8 7.4-4.9.9zm12-2.3 4.9-1 5.8 7.4-4.9.9z" fill="#41171c"/>
+          <path d="M16 21.1c0-.7.7-1.1 1.3-.7l8 4.7c.6.4.6 1.2 0 1.6l-8 4.7c-.6.4-1.3 0-1.3-.7z" fill="#fff"/>
+        </svg>
+        <span>MoodMovie<span class="brand-accent">Bot</span></span>
+      </a>
+      <nav class="main-nav" aria-label="Main navigation">
+        <a class="nav-action discover-nav" id="discover-nav" aria-current="page" href="#discover"><svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-compass"></use></svg><span class="nav-label">Discover</span></a>
+        <a class="nav-action" id="search-nav" href="/search"><svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-search"></use></svg><span class="nav-label">Catalog</span></a>
+        <button type="button" class="nav-action" id="favorites-nav" aria-label="Favorites" aria-haspopup="dialog"><svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-heart"></use></svg><span class="nav-label">Favorites</span><span class="fav-count" id="favorite-count" hidden>0</span></button>
+      </nav>
+      <div class="header-tools">
+        <form class="header-search" id="header-search-form" role="search">
+          <svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-search"></use></svg>
+          <input type="search" id="header-search-input" placeholder="Search movies, shows, genres…" aria-label="Search movies and TV shows" autocomplete="off">
+        </form>
+        <button type="button" class="icon-button settings-btn" id="settings-open" aria-label="Streaming settings" title="Settings"><svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-settings"></use></svg></button>
+        <button type="button" class="theme-switch" id="theme-switch" role="switch" aria-checked="true" aria-label="Dark mode" title="Switch color theme">
+          <span class="theme-half theme-day"><svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-sun"></use></svg></span><span class="theme-half theme-night"><svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-moon"></use></svg></span>
+        </button>
+        <button type="button" class="profile-open" id="profile-open" aria-label="Open your profile" aria-haspopup="dialog"><span class="avatar" aria-hidden="true"><svg class="avatar-art" viewBox="0 0 40 40"><use href="#profile-art"></use></svg></span><svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-chevron-down"></use></svg></button>
+      </div>
+    </div>
+  </header>
+  <main id="discover">
+    <section class="hero" aria-labelledby="welcome">
+      <div class="film-backdrop" data-film-scene aria-hidden="true"><img src="assets/film/dune-two-still.jpg" width="1280" height="720" alt="" fetchpriority="high"></div>
+      <div class="hero-trailer-layer" id="hero-trailer-layer" aria-hidden="true"></div>
+      <div class="wrap hero-inner">
+        <div class="hero-copy">
+          <div class="hero-feature" id="hero-feature">
+            <p class="hero-eyebrow"><span class="hero-live-dot" aria-hidden="true"></span><span>In the reel</span></p>
+            <h1 id="welcome">Dune: Part Two</h1>
+            <p class="hero-plot" id="hero-plot">Follow the mythic journey of Paul Atreides as he unites with Chani and the Fremen while on a path of revenge.</p>
+            <div class="hero-cast-block" id="hero-cast-block" hidden>
+              <span class="hero-cast-label">Cast</span>
+              <ul class="hero-cast" id="hero-cast" aria-label="Cast"></ul>
+            </div>
+          </div>
+          <div class="hero-actions">
+            <button type="button" class="browse-titles" id="browse-titles" aria-haspopup="dialog" aria-controls="library"><svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-search"></use></svg>Browse titles</button>
+            <button type="button" class="hero-trailer-sound" id="hero-trailer-sound" aria-pressed="false" hidden>Trailer audio: Off</button>
+          </div>
+        </div>
+        <div class="poster-reel" id="poster-reel" role="region" aria-roledescription="carousel" aria-label="Movie and TV posters">
+          <div class="reel-top">
+            <div class="reel-scope" role="group" aria-label="Titles in the reel">
+              <button type="button" id="reel-all" aria-pressed="true">All titles</button>
+              <button type="button" id="reel-mood" aria-pressed="false">This mood</button>
+            </div>
+            <span class="reel-count" id="reel-count" aria-label="Title 1">01 / 4082</span>
+          </div>
+          <div class="reel-stage" id="hero-exhibit" tabindex="0" role="group" aria-label="Browse posters with the left and right arrow keys. Press Enter for movie details.">
+            <img class="seed-cover" src="assets/film/dune-two-poster.jpg" alt="Dune: Part Two poster" width="500" height="750">
+          </div>
+          <div class="reel-foot">
+            <div class="reel-caption">
+              <button type="button" id="reel-details" aria-label="View details for Dune: Part Two"><span id="reel-title">Dune: Part Two</span><svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-arrow"></use></svg></button>
+              <span id="reel-meta">2024 · 2h 47m</span>
+            </div>
+            <div class="reel-arrows">
+              <button type="button" class="reel-arrow" id="reel-prev" aria-label="Previous poster" aria-controls="hero-exhibit"><svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chevron-left"></use></svg></button>
+              <button type="button" class="reel-arrow" id="reel-next" aria-label="Next poster" aria-controls="hero-exhibit"><svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chevron-right"></use></svg></button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+    <div class="wrap dashboard">
+      <aside class="mood-panel" id="mood-panel" aria-labelledby="mood-title">
+        <div class="section-bar"><h2 class="section-title" id="mood-title">Moods</h2></div>
+        <button type="button" class="mobile-mood-toggle" id="mobile-mood" aria-label="Choose your mood, currently Adventurous" aria-expanded="false" aria-controls="mood-body">
+          <img id="mobile-mood-poster" src="assets/film/dune-two-poster.jpg" alt="" width="500" height="750">
+          <span class="mobile-caption">Choose your mood</span>
+          <span class="chevron"><svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-chevron-down"></use></svg></span>
+        </button>
+        <div class="mood-body" id="mood-body">
+          <p class="mood-touch-help">Tap a poster to see its mood. Tap again to choose.</p>
+          <div class="mood-list" id="mood-list" role="group" aria-labelledby="mood-title">
+            <button type="button" class="mood-option" data-mood="adventurous" data-first="dune-two" aria-labelledby="mood-adventurous" aria-describedby="desc-adventurous" aria-pressed="true">
+              <span class="mood-poster-slot" aria-hidden="true"><img class="mood-poster" src="assets/film/dune-two-poster.jpg" alt="" width="500" height="750"></span>
+              <span class="mood-label"><span class="mood-name" id="mood-adventurous">Adventurous</span><span class="mood-description" id="desc-adventurous">Take me somewhere new</span></span>
+            </button>
+            <button type="button" class="mood-option" data-mood="happy" data-first="paddington-two" aria-labelledby="mood-happy" aria-describedby="desc-happy" aria-pressed="false">
+              <span class="mood-poster-slot" aria-hidden="true"><img class="mood-poster" src="assets/film/paddington-two-poster.webp" alt="" width="500" height="750"></span>
+              <span class="mood-label"><span class="mood-name" id="mood-happy">Happy</span><span class="mood-description" id="desc-happy">Keep the good vibes going</span></span>
+            </button>
+            <button type="button" class="mood-option" data-mood="romantic" data-first="la-la-land" aria-labelledby="mood-romantic" aria-describedby="desc-romantic" aria-pressed="false">
+              <span class="mood-poster-slot" aria-hidden="true"><img class="mood-poster" src="assets/film/la-la-land-poster.webp" alt="" width="500" height="750"></span>
+              <span class="mood-label"><span class="mood-name" id="mood-romantic">Romantic</span><span class="mood-description" id="desc-romantic">Fall for a love story</span></span>
+            </button>
+            <button type="button" class="mood-option" data-mood="relaxed" data-first="chef" aria-labelledby="mood-relaxed" aria-describedby="desc-relaxed" aria-pressed="false">
+              <span class="mood-poster-slot" aria-hidden="true"><img class="mood-poster" src="assets/film/ted-lasso-poster.webp" alt="" width="500" height="750"></span>
+              <span class="mood-label"><span class="mood-name" id="mood-relaxed">Relaxed</span><span class="mood-description" id="desc-relaxed">Unwind with an easy watch</span></span>
+            </button>
+            <button type="button" class="mood-option" data-mood="thoughtful" data-first="arrival" aria-labelledby="mood-thoughtful" aria-describedby="desc-thoughtful" aria-pressed="false">
+              <span class="mood-poster-slot" aria-hidden="true"><img class="mood-poster" src="assets/film/arrival-poster.webp" alt="" width="500" height="750"></span>
+              <span class="mood-label"><span class="mood-name" id="mood-thoughtful">Thoughtful</span><span class="mood-description" id="desc-thoughtful">Give me food for thought</span></span>
+            </button>
+            <button type="button" class="mood-option" data-mood="thrilled" data-first="inception" aria-labelledby="mood-thrilled" aria-describedby="desc-thrilled" aria-pressed="false">
+              <span class="mood-poster-slot" aria-hidden="true"><img class="mood-poster" src="assets/film/stranger-things-poster.webp" alt="" width="500" height="750"></span>
+              <span class="mood-label"><span class="mood-name" id="mood-thrilled">Thrilled</span><span class="mood-description" id="desc-thrilled">Keep me on the edge</span></span>
+            </button>
+            <button type="button" class="mood-option" data-mood="melancholy" data-first="past-lives" aria-labelledby="mood-melancholy" aria-describedby="desc-melancholy" aria-pressed="false">
+              <span class="mood-poster-slot" aria-hidden="true"><img class="mood-poster" src="assets/film/past-lives-poster.webp" alt="" width="500" height="750"></span>
+              <span class="mood-label"><span class="mood-name" id="mood-melancholy">Melancholy</span><span class="mood-description" id="desc-melancholy">Let me feel it all</span></span>
+            </button>
+          </div>
+          <div class="mood-search">
+            <button type="button" class="search-favorites" id="search-favorites" aria-label="Search favorites" aria-haspopup="dialog">
+              <svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-search"></use></svg>
+              <span class="search-caption"><span>Or </span>search<span> favorites</span></span>
+            </button>
+          </div>
+        </div>
+      </aside>
+      <section class="recommendation" id="recommendation" aria-labelledby="recommendation-title" tabindex="-1">
+        <div class="section-bar">
+          <h2 class="section-title" id="recommendation-title">Your recommendation</h2>
+          <button type="button" class="filter-open" id="open-filters" aria-haspopup="dialog" aria-controls="filter-drawer"><svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-filter"></use></svg> Filters <span class="filter-count" id="filter-count" hidden></span></button>
+        </div>
+        <article class="feature" id="feature" aria-labelledby="film-title">
+          <div class="film-backdrop" data-film-scene aria-hidden="true"><img src="assets/film/dune-two-poster.jpg" width="500" height="750" alt="" loading="lazy"></div>
+          <div class="feature-case"><img class="feature-poster od-media" id="feature-poster" src="assets/film/dune-two-poster.jpg" alt="Dune: Part Two poster" width="500" height="750" fetchpriority="high"></div>
+          <div class="feature-copy">
+          <div class="feature-heading">
+            <div class="match-label" id="match-label"><img id="match-mood-poster" src="assets/film/dune-two-poster.jpg" alt="" width="500" height="750"><span id="match-mood-name">Adventurous pick</span></div>
+            <h3 class="film-title" id="film-title">Dune: Part Two</h3>
+            <div class="film-meta" id="film-meta"><span>2024</span><i class="meta-dot" aria-hidden="true"></i><span>2h 47m</span><i class="meta-dot" aria-hidden="true"></i><span class="certification">PG-13</span><i class="meta-dot before-rating" aria-hidden="true"></i><span class="rating" title="User rating" aria-label="8.1 out of 10"><span class="rating-stars" aria-hidden="true"><span class="rating-track"><svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-star"></use></svg><svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-star"></use></svg><svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-star"></use></svg><svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-star"></use></svg><svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-star"></use></svg></span><span class="rating-fill" style="--fraction:81%"><span class="rating-track"><svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-star"></use></svg><svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-star"></use></svg><svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-star"></use></svg><svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-star"></use></svg><svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-star"></use></svg></span></span></span><strong>8.1<span class="rating-total">/10</span></strong></span></div>
+            <div class="genre-badges" id="feature-genres"><span class="genre-badge">Sci-Fi</span><span class="genre-badge">Adventure</span></div>
+          </div>
+          <div class="feature-overview"><p id="overview-text">Follow the mythic journey of Paul Atreides as he unites with Chani and the Fremen while on a path of revenge against the conspirators who destroyed his family. Facing a…</p> <button type="button" class="show-more" id="show-more" aria-expanded="false" aria-controls="overview-text">Show more</button></div>
+          <div class="feature-actions">
+            <a class="action action-primary" id="watch-feature" href="/watch/movie/693134" aria-label="Watch Dune: Part Two"><svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-play"></use></svg><span>Watch now</span></a>
+            <a class="action" id="detail-feature" href="/movie/693134" aria-label="Open details for Dune: Part Two"><span>Details</span></a>
+            <a class="action" id="play-trailer" href="https://www.youtube.com/watch?v=U2Qp5pL3ovA" target="_blank" rel="noopener noreferrer" aria-haspopup="dialog" aria-label="Play trailer for Dune: Part Two"><span>Trailer</span></a>
+            <button type="button" class="action" id="save-feature" aria-pressed="false"><span id="favorite-glyph"><svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-heart"></use></svg></span><span id="favorite-label">Add to Favorites</span></button>
+            <button type="button" class="action share-action" id="share-feature" aria-haspopup="dialog" aria-label="Share Dune: Part Two"><svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-share"></use></svg><span class="share-label">Share</span></button>
+          </div>
+          </div>
+        </article>
+        <div class="empty-state" id="empty-results" hidden>
+          <h3>No titles match these filters</h3>
+          <p id="empty-help">Clear a filter or try another mood.</p>
+          <button type="button" class="tone-button" id="clear-filters">Clear filters</button>
+        </div>
+      </section>
+    </div>
+    <section class="similar" id="similar" aria-labelledby="similar-title">
+      <div class="wrap">
+          <div class="section-bar">
+            <h2 class="section-title" id="similar-title">More like this</h2>
+            <div class="paging" id="paging"><button type="button" class="icon-button" id="previous-picks" aria-label="Previous recommendations" disabled><svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-chevron-left"></use></svg></button><button type="button" class="icon-button" id="next-picks" aria-label="Next recommendations"><svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-chevron-right"></use></svg></button></div>
+          </div>
+          <div class="similar-grid" id="similar-grid">
+            <button type="button" class="title-card" data-pick="interstellar" aria-label="Explore Interstellar, 2014">
+              <span class="tile-image"><img src="assets/film/interstellar-poster.webp" width="500" height="750" alt="" loading="lazy"></span>
+              <span class="tile-info"><span class="tile-name od-truncate">Interstellar</span><span class="tile-meta"><span>2014 · Movie</span><span class="tile-rating"><svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-star"></use></svg>8.5</span></span></span>
+            </button>
+            <button type="button" class="title-card" data-pick="blade-runner-2049" aria-label="Explore Blade Runner 2049, 2017">
+              <span class="tile-image"><img src="assets/film/blade-runner-2049-poster.webp" width="500" height="750" alt="" loading="lazy"></span>
+              <span class="tile-info"><span class="tile-name od-truncate">Blade Runner 2049</span><span class="tile-meta"><span>2017 · Movie</span><span class="tile-rating"><svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-star"></use></svg>8.0</span></span></span>
+            </button>
+            <button type="button" class="title-card" data-pick="the-martian" aria-label="Explore The Martian, 2015">
+              <span class="tile-image"><img src="assets/film/the-martian-poster.webp" width="500" height="750" alt="" loading="lazy"></span>
+              <span class="tile-info"><span class="tile-name od-truncate">The Martian</span><span class="tile-meta"><span>2015 · Movie</span><span class="tile-rating"><svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-star"></use></svg>8.0</span></span></span>
+            </button>
+            <button type="button" class="title-card" data-pick="arrival" aria-label="Explore Arrival, 2016">
+              <span class="tile-image"><img src="assets/film/arrival-poster.webp" width="500" height="750" alt="" loading="lazy"></span>
+              <span class="tile-info"><span class="tile-name od-truncate">Arrival</span><span class="tile-meta"><span>2016 · Movie</span><span class="tile-rating"><svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-star"></use></svg>7.6</span></span></span>
+            </button></div>
+          <p class="about-note" id="no-similar" hidden>This is the only title that matches. Adjust your filters to see more.</p>
+      </div>
+    </section>
+    <div id="home-extras-root"></div>
+  </main>
+  <main id="spa-view-root" hidden></main>
+  <div id="chat-root"></div>
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <button type="button" class="footer-link" id="about-open" aria-haspopup="dialog">About Us</button>
+      <button type="button" class="footer-link" id="privacy-open" aria-haspopup="dialog">Privacy Policy</button>
+    </div>
+  </footer>
+
+  <dialog class="dialog drawer" id="filter-drawer" aria-labelledby="filters-title">
+    <div class="dialog-head"><h2 id="filters-title">Filters</h2><button type="button" class="icon-button" data-close aria-label="Close filters"><svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-x"></use></svg></button></div>
+    <div class="drawer-body">
+      <fieldset class="filter-group">
+        <legend>Content type</legend>
+        <div class="radio-choices">
+          <label class="radio-option"><input type="radio" name="content-type" value="all" checked>All</label>
+          <label class="radio-option"><input type="radio" name="content-type" value="movie">Movies</label>
+          <label class="radio-option"><input type="radio" name="content-type" value="tv">TV shows</label>
+        </div>
+      </fieldset>
+      <fieldset class="filter-group">
+        <legend>Genre</legend>
+        <div class="check-grid" id="genre-options"><label class="check-line"><input type="checkbox" name="genre" value="Action"><span>Action</span></label>
+          <label class="check-line"><input type="checkbox" name="genre" value="Adventure"><span>Adventure</span></label>
+          <label class="check-line"><input type="checkbox" name="genre" value="Comedy"><span>Comedy</span></label>
+          <label class="check-line"><input type="checkbox" name="genre" value="Drama"><span>Drama</span></label>
+          <label class="check-line"><input type="checkbox" name="genre" value="Fantasy"><span>Fantasy</span></label>
+          <label class="check-line"><input type="checkbox" name="genre" value="Romance"><span>Romance</span></label>
+          <label class="check-line"><input type="checkbox" name="genre" value="Science Fiction"><span>Sci-Fi</span></label>
+          <label class="check-line"><input type="checkbox" name="genre" value="Thriller"><span>Thriller</span></label>
+          <label class="check-line" data-extra-genre hidden><input type="checkbox" name="genre" value="Animation"><span>Animation</span></label>
+          <label class="check-line" data-extra-genre hidden><input type="checkbox" name="genre" value="Crime"><span>Crime</span></label>
+          <label class="check-line" data-extra-genre hidden><input type="checkbox" name="genre" value="Family"><span>Family</span></label>
+          <label class="check-line" data-extra-genre hidden><input type="checkbox" name="genre" value="Horror"><span>Horror</span></label>
+          <label class="check-line" data-extra-genre hidden><input type="checkbox" name="genre" value="Music"><span>Music</span></label>
+          <label class="check-line" data-extra-genre hidden><input type="checkbox" name="genre" value="Mystery"><span>Mystery</span></label>
+          <label class="check-line" data-extra-genre hidden><input type="checkbox" name="genre" value="Short"><span>Short</span></label>
+          <label class="check-line" data-extra-genre hidden><input type="checkbox" name="genre" value="Sport"><span>Sport</span></label></div>
+        <button type="button" class="text-button genre-disclose" id="more-genres" aria-expanded="false" aria-controls="genre-options">Show all genres</button>
+      </fieldset>
+      <fieldset class="filter-group">
+        <legend>Plot preference</legend><div class="plot-chips" id="plot-options"><button type="button" class="plot-chip" data-pref="feelgood" aria-pressed="false">Feel-good</button>
+          <button type="button" class="plot-chip" data-pref="epic" aria-pressed="false">Epic journey</button>
+          <button type="button" class="plot-chip" data-pref="mind" aria-pressed="false">Mind-bending</button>
+          <button type="button" class="plot-chip" data-pref="slow" aria-pressed="false">Slow burn</button>
+          <button type="button" class="plot-chip" data-pref="character" aria-pressed="false">Character-driven</button>
+          <button type="button" class="plot-chip" data-pref="twists" aria-pressed="false">Twists &amp; turns</button>
+          <button type="button" class="plot-chip" data-pref="action" aria-pressed="false">Action-packed</button>
+          <button type="button" class="plot-chip" data-pref="bittersweet" aria-pressed="false">Bittersweet</button></div>
+      </fieldset>
+      <fieldset class="filter-group">
+        <legend class="rating-label"><span>Minimum rating</span><output id="rating-value" for="min-rating">1 / 10</output></legend>
+        <input class="range-input" type="range" min="1" max="10" step=".5" value="1" id="min-rating" aria-label="Minimum rating out of ten">
+        <div class="range-limits" aria-hidden="true"><span>1</span><span>10</span></div>
+      </fieldset>
+    </div>
+    <div class="drawer-foot">
+      <button type="button" class="tone-button" id="reset-draft">Reset</button>
+      <button type="button" class="solid-button" id="apply-filters">Show matches</button>
+    </div>
+  </dialog>
+
+  <dialog class="dialog library" id="library" aria-labelledby="library-title">
+    <div class="dialog-head"><h2 id="library-title">Find a title</h2><button type="button" class="icon-button" data-close aria-label="Close title search"><svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-x"></use></svg></button></div>
+    <div class="library-tools">
+      <div class="library-tabs" role="group" aria-label="Search collection">
+        <button type="button" data-scope="all" aria-pressed="true">All titles</button>
+        <button type="button" data-scope="saved" aria-pressed="false">Saved favorites <span id="saved-total">(0)</span></button>
+      </div>
+      <div class="search-field">
+        <label for="title-search">Search by title</label>
+        <div class="search-wrap"><svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-search"></use></svg><input class="text-input" type="search" id="title-search" placeholder="Movie or TV show" autocomplete="off"></div>
+      </div>
+    </div>
+    <div class="library-list" id="library-list"></div>
+  </dialog>
+
+  <dialog class="dialog trailer-dialog" id="trailer-dialog" aria-labelledby="trailer-title">
+    <div class="dialog-head"><h2 id="trailer-title">Trailer</h2><button type="button" class="icon-button" data-close aria-label="Close trailer"><svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-x"></use></svg></button></div>
+    <div class="player" id="player"></div>
+    <div class="player-footer"><span>Official trailer</span><a id="trailer-external" href="https://www.youtube.com/watch?v=U2Qp5pL3ovA" target="_blank" rel="noopener noreferrer">Open on YouTube <svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-external"></use></svg></a></div>
+  </dialog>
+  <dialog class="dialog" id="share-dialog" aria-labelledby="share-title">
+    <div class="dialog-head"><h2 id="share-title">Share title</h2><button type="button" class="icon-button" data-close aria-label="Close sharing"><svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-x"></use></svg></button></div>
+    <div class="dialog-body">
+      <label class="field-label" for="share-url">Title link</label>
+      <div class="share-controls"><input class="text-input" id="share-url" type="url" readonly><button class="solid-button" type="button" id="copy-link"><svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-copy"></use></svg> Copy link</button></div>
+      <p class="copy-status" id="copy-status" role="status"></p>
+    </div>
+  </dialog>
+  <dialog class="dialog" id="profile-dialog" aria-labelledby="profile-title">
+    <div class="dialog-head"><h2 id="profile-title">Your profile</h2><button type="button" class="icon-button" data-close aria-label="Close profile"><svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-x"></use></svg></button></div>
+    <div class="dialog-body">
+      <div class="profile-summary"><span class="avatar" aria-hidden="true"><svg class="avatar-art" viewBox="0 0 40 40"><use href="#profile-art"></use></svg></span><div class="od-field"><strong id="profile-display">Movie lover</strong><small id="profile-favorites">0 saved favorites</small></div></div>
+      <div class="profile-auth-meta" id="profile-auth-meta" hidden>
+        <div class="profile-auth-row"><span>Google Account</span><strong id="profile-auth-email">—</strong></div>
+        <div class="profile-auth-row"><span>Sign-in Method</span><strong id="profile-auth-method">—</strong></div>
+      </div>
+      <label class="field-label" for="profile-name">Display name<input type="text" class="text-input" maxlength="32" id="profile-name" autocomplete="nickname"></label>
+      <div class="profile-buttons">
+        <button type="button" class="solid-button" id="profile-save">Save name</button>
+        <button type="button" class="tone-button" id="profile-favorites-open">View favorites</button>
+        <button type="button" class="tone-button" id="profile-logout">Sign out</button>
+      </div>
+    </div>
+  </dialog>
+  <dialog class="dialog" id="settings-dialog" aria-labelledby="settings-title">
+    <div class="dialog-head"><h2 id="settings-title">Streaming Settings</h2><button type="button" class="icon-button" data-close aria-label="Close settings"><svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-x"></use></svg></button></div>
+    <form class="dialog-body" id="settings-form">
+      <p class="about-note">All titles, artwork, and streaming embeds run directly without any API key.</p>
+      <label class="field-label" for="default-server-select">Preferred default server
+        <select class="text-input" id="default-server-select"></select>
+      </label>
+      <div class="profile-buttons">
+        <button type="submit" class="solid-button">Save settings</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog class="dialog about-dialog" id="about-dialog" aria-labelledby="about-title">
+    <div class="dialog-head">
+      <h2 id="about-title">About Us</h2>
+      <button type="button" class="icon-button" data-close aria-label="Close About Us"><svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-x"></use></svg></button>
+    </div>
+    <div class="dialog-body about-us-body">
+      <article class="about-card is-donate">
+        <div class="about-bio">
+          <span class="about-eyebrow">Support &amp; Donate</span>
+          <h3 class="about-donate-title">Support this project</h3>
+          <p class="about-copy">Enjoying MoodMovieBot? Scan the donation QR code below to support ongoing updates and improvements.</p>
+        </div>
+        <!-- QR slot: replace placeholder with <img src="assets/donate-qr.png" alt="Donation QR Code"> when ready -->
+        <div class="about-qr-slot" aria-label="Donation QR space">
+          <svg viewBox="0 0 72 72" fill="none" aria-hidden="true">
+            <rect x="8" y="8" width="20" height="20" rx="3" stroke="currentColor" stroke-width="2.4"/>
+            <rect x="14" y="14" width="8" height="8" rx="1" fill="currentColor"/>
+            <rect x="44" y="8" width="20" height="20" rx="3" stroke="currentColor" stroke-width="2.4"/>
+            <rect x="50" y="14" width="8" height="8" rx="1" fill="currentColor"/>
+            <rect x="8" y="44" width="20" height="20" rx="3" stroke="currentColor" stroke-width="2.4"/>
+            <rect x="14" y="50" width="8" height="8" rx="1" fill="currentColor"/>
+            <path d="M35 12v10M35 30v14M44 36h20M12 36h15M44 46h8v10M56 54h8v8M35 52v12" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+          </svg>
+          <span>QR coming soon</span>
+        </div>
+      </article>
+    </div>
+  </dialog>
+  <dialog class="dialog about-dialog" id="privacy-dialog" aria-labelledby="privacy-title">
+    <div class="dialog-head">
+      <h2 id="privacy-title">Privacy Policy</h2>
+      <button type="button" class="icon-button" data-close aria-label="Close Privacy Policy"><svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-x"></use></svg></button>
+    </div>
+    <div class="dialog-body">
+      <p class="about-note"><strong>What we collect:</strong> When you sign in with Google, we record your Google user ID (sub), display name, email address, sign-in timestamp, and a masked network hash solely for authentication auditing.</p>
+      <p class="about-note"><strong>Browser storage:</strong> Your theme, saved favorites, and continue-watching history are stored locally in your browser scoped to your signed-in account and cleared on sign-out.</p>
+      <p class="about-note"><strong>Data deletion:</strong> Sign out at any time to revoke your active session cookie. Contact the site owner to remove historical login entries from the private audit log.</p>
+    </div>
+  </dialog>
+  <div class="toast" role="status" aria-live="polite" id="toast" hidden></div>
+  <p class="sr-only" aria-live="polite" id="result-announcement"></p>
+  <script type="module" src="js/main.js?v=10"></script>
+</body>
+</html>

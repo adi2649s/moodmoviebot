@@ -1,0 +1,198 @@
+/* Smart header search: sliding suggestion panel.
+   Reuses the native MoodMovieBot tokens so it matches light and dark themes. */
+
+.header-search { position: relative; }
+
+.search-suggest {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  z-index: 60;
+  width: min(440px, calc(100vw - 28px));
+  max-height: min(76vh, 640px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: 0 26px 64px rgb(0 0 0 / 55%), inset 0 1px rgb(255 255 255 / 5%);
+  transform-origin: top right;
+  animation: ss-in 170ms var(--out) both;
+  scrollbar-width: thin;
+}
+.search-suggest[hidden] { display: none; }
+
+@keyframes ss-in {
+  from { opacity: 0; transform: translateY(-8px) scale(.985); }
+  to { opacity: 1; transform: none; }
+}
+
+.ss-group {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s2);
+  padding: 10px 10px 6px;
+}
+.ss-group-label {
+  color: var(--subtle);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+}
+.ss-group-hint {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.ss-option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 7px 9px;
+  border-radius: 10px;
+  text-align: left;
+  cursor: pointer;
+}
+.ss-option:hover,
+.ss-option[aria-selected="true"] {
+  background: var(--selection);
+  box-shadow: inset 0 0 0 1px var(--selection-line);
+}
+.ss-option:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+.ss-thumb {
+  flex: none;
+  width: 38px;
+  height: 56px;
+  overflow: hidden;
+  border-radius: 6px;
+  background: linear-gradient(150deg, var(--surface-up), var(--input));
+  box-shadow: 0 4px 12px rgb(0 0 0 / 45%);
+}
+.ss-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.ss-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.ss-title {
+  overflow: hidden;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 650;
+  letter-spacing: -.01em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ss-title mark {
+  background: none;
+  color: var(--signal);
+}
+.ss-meta {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ss-plot { color: var(--signal); }
+
+.ss-go {
+  flex: none;
+  margin-left: auto;
+  color: var(--signal);
+  opacity: 0;
+  transform: translateX(-3px);
+  transition: opacity var(--hover-time) var(--out), transform var(--hover-time) var(--out);
+}
+.ss-option:hover .ss-go,
+.ss-option[aria-selected="true"] .ss-go {
+  opacity: 1;
+  transform: none;
+}
+
+.ss-empty {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 18px 12px 16px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.ss-empty strong { color: var(--ink); }
+.ss-empty-hint {
+  color: var(--subtle);
+  font-size: 12px;
+}
+
+.ss-footer {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  margin-top: 4px;
+  padding: 11px 10px;
+  border-top: 1px solid var(--line);
+  border-radius: 0 0 10px 10px;
+  color: var(--muted);
+  font-size: 12.5px;
+  text-align: left;
+  cursor: pointer;
+}
+.ss-footer strong { color: var(--ink); font-weight: 650; }
+.ss-footer:hover { color: var(--ink); }
+.ss-footer kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  margin-left: auto;
+  padding: 0 5px;
+  border: 1px solid var(--control-line);
+  border-radius: 5px;
+  color: var(--subtle);
+  font-family: inherit;
+  font-size: 11px;
+  line-height: 1;
+}
+
+/* On tablets/phones the header search drops to its own full-width row so the
+   suggestion panel has room to breathe. */
+@media (max-width: 850px) {
+  .header-inner {
+    position: relative;
+    padding-bottom: 52px;
+  }
+  .header-search {
+    display: flex;
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 6px;
+    width: auto;
+    height: 42px;
+  }
+  .search-suggest {
+    right: 0;
+    width: 100%;
+    max-height: min(62vh, 460px);
+    transform-origin: top center;
+  }
+}

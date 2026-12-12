@@ -1,0 +1,113 @@
+const detailCache = new Map();
+const seasonCache = new Map();
+
+export function getLocalCatalog() {
+  return Array.isArray(window.MOOD_MOVIES) ? window.MOOD_MOVIES : [];
+}
+
+export function findLocalByTmdb(type, tmdbId) {
+  const normalizedType = type === "tv" ? "tv" : "movie";
+  const target = String(tmdbId);
+  return getLocalCatalog().find(
+    (item) => item.type === normalizedType && String(item.tmdbId) === target
+  ) || null;
+}
+
+export function fallbackPosterDataUri(title = "Title", type = "movie") {
+  const safe = String(title).replace(/[<>&"']/g, "");
+  const label = type === "tv" ? "SERIES" : "MOVIE";
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 750" width="500" height="750"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#1d1f27"/><stop offset="100%" stop-color="#0d0e12"/></linearGradient></defs><rect width="500" height="750" fill="url(#g)"/><rect x="32" y="36" width="96" height="28" rx="14" fill="#e50914"/><text x="80" y="55" text-anchor="middle" fill="#fff" font-family="Helvetica,Arial,sans-serif" font-weight="700" font-size="12">${label}</text><text x="32" y="640" fill="#f7f6f6" font-family="Helvetica,Arial,sans-serif" font-weight="700" font-size="28">${safe.slice(0, 26)}</text></svg>`;
+  return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+}
+
+export function isTmdbConfigured() {
+  return false;
+}
+
+export async function getTrendingTitles() {
+  return getLocalCatalog().filter((m) => m.trending);
+}
+
+export async function getPopularTitles(type = "all") {
+  return getLocalCatalog().filter(
+    (m) => (m.popular || m.rating >= 7.8) && (type === "all" || m.type === type)
+  );
+}
+
+export async function getTitleDetails(type, tmdbId) {
+  const normalizedType = type === "tv" ? "tv" : "movie";
+  const key = `${normalizedType}:${tmdbId}`;
+  if (detailCache.has(key)) return detailCache.get(key);
+
+  const local = findLocalByTmdb(normalizedType, tmdbId);
+  if (local) {
+    detailCache.set(key, local);
+    return local;
+  }
+
+  // Keyless fallback so direct deep links to any TMDB ID stay playable
+  const synthetic = {
+    id: `tmdb-${normalizedType}-${tmdbId}`,
+    tmdbId: Number(tmdbId) || tmdbId,
+    type: normalizedType,
+    title: `${normalizedType === "tv" ? "Series" : "Movie"} #${tmdbId}`,
+    year: "",
+    rating: null,
+    ratingSource: "User",
+    runtime: "",
+    genres: [normalizedType === "tv" ? "TV Series" : "Movie"],
+    plot: "Streaming directly across the 13 configured playback providers.",
+    source: `https://www.themoviedb.org/${normalizedType}/${tmdbId}`,
+    poster: fallbackPosterDataUri(`#${tmdbId}`, normalizedType),
+    posterSize: [500, 750],
+    still: "",
+    seasons: normalizedType === "tv"
+      ? [{ season: 1, name: "Season 1", episodeCount: 10 }]
+      : undefined
+  };
+  detailCache.set(key, synthetic);
+  return synthetic;
+}
+
+export async function getSeasonEpisodes(tmdbId, seasonNumber, fallbackSeasons = []) {
+  const sNum = Number(seasonNumber) || 1;
+  const cacheKey = `${tmdbId}:s${sNum}`;
+  if (seasonCache.has(cacheKey)) return seasonCache.get(cacheKey);
+
+  const localSeason = (fallbackSeasons || []).find((s) => Number(s.season) === sNum);
+  const count = localSeason?.episodeCount || 10;
+  const names = Array.isArray(localSeason?.episodes) ? localSeason.episodes : [];
+  const episodes = Array.from({ length: count }, (_, idx) => {
+    const epNum = idx + 1;
+    return {
+      episode: epNum,
+      name: names[idx] || `Episode ${epNum}`,
+      overview: "",
+      runtime: "",
+      airDate: ""
+    };
+  });
+  seasonCache.set(cacheKey, episodes);
+  return episodes;
+}
+
+function normalizeSearch(text) {
+  return String(text || "")
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim();
+}
+
+export async function searchTitles(query, typeFilter = "all") {
+  const q = normalizeSearch(query);
+  return getLocalCatalog().filter((item) => {
+    if (typeFilter !== "all" && item.type !== typeFilter) return false;
+    if (!q) return true;
+    return (
+      normalizeSearch(item.title).includes(q) ||
+      String(item.tmdbId) === q ||
+      item.genres.some((g) => normalizeSearch(g).includes(q))
+    );
+  });
+}

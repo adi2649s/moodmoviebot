@@ -1,0 +1,32 @@
+services:
+  - type: web
+    name: moodmoviebot-dashboard
+    runtime: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: python3 -u server.py
+    healthCheckPath: /api/auth/session
+    envVars:
+      - key: HOST
+        value: 0.0.0.0
+      - key: TRUST_PROXY
+        value: "1"
+      - key: PUBLIC_ORIGIN
+        sync: false
+      - key: ALLOWED_HOSTS
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: GOOGLE_SHEETS_WEBHOOK_URL
+        sync: false
+      - key: GOOGLE_SHEETS_WEBHOOK_SECRET
+        sync: false
+      - key: GOOGLE_SHEET_ID
+        sync: false
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: ALLOWED_GOOGLE_EMAILS
+        sync: false
+      - key: ALLOWED_GOOGLE_DOMAIN
+        sync: false
