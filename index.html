@@ -145,6 +145,7 @@
           <svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-search"></use></svg>
           <input type="search" id="header-search-input" placeholder="Search movies, shows, genres…" aria-label="Search movies and TV shows" autocomplete="off">
         </form>
+        <button type="button" class="donate-header-btn" id="donate-open" aria-haspopup="dialog">Donate Me</button>
         <button type="button" class="icon-button settings-btn" id="settings-open" aria-label="Streaming settings" title="Settings"><svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-settings"></use></svg></button>
         <button type="button" class="theme-switch" id="theme-switch" role="switch" aria-checked="true" aria-label="Dark mode" title="Switch color theme">
           <span class="theme-half theme-day"><svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-sun"></use></svg></span><span class="theme-half theme-night"><svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-moon"></use></svg></span>
@@ -309,7 +310,6 @@
   <div id="chat-root"></div>
   <footer class="site-footer">
     <div class="wrap footer-inner">
-      <button type="button" class="footer-link" id="about-open" aria-haspopup="dialog">About Us</button>
       <button type="button" class="footer-link" id="privacy-open" aria-haspopup="dialog">Privacy Policy</button>
     </div>
   </footer>
@@ -425,15 +425,15 @@
   </dialog>
   <dialog class="dialog about-dialog" id="about-dialog" aria-labelledby="about-title">
     <div class="dialog-head">
-      <h2 id="about-title">About Us</h2>
-      <button type="button" class="icon-button" data-close aria-label="Close About Us"><svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-x"></use></svg></button>
+      <h2 id="about-title">Donate Me</h2>
+      <button type="button" class="icon-button" data-close aria-label="Close Donate Me"><svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-x"></use></svg></button>
     </div>
     <div class="dialog-body about-us-body">
       <article class="about-card is-donate">
         <div class="about-bio">
-          <span class="about-eyebrow">Support &amp; Donate</span>
+          <span class="about-eyebrow">Support My Work</span>
           <h3 class="about-donate-title">Support this project</h3>
-          <p class="about-copy">Enjoying MoodMovieBot? Scan the donation QR code below to support ongoing updates and improvements.</p>
+          <p class="about-copy">MoodMovieBot is built independently with curated recommendations, real-time mood discovery, and an AI Cinema Companion. If you enjoy using it, please scan the QR code to support me and help keep updates, hosting, and new features coming.</p>
         </div>
         <!-- QR slot: replace placeholder with <img src="assets/donate-qr.png" alt="Donation QR Code"> when ready -->
         <div class="about-qr-slot" aria-label="Donation QR space">
@@ -446,7 +446,7 @@
             <rect x="14" y="50" width="8" height="8" rx="1" fill="currentColor"/>
             <path d="M35 12v10M35 30v14M44 36h20M12 36h15M44 46h8v10M56 54h8v8M35 52v12" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
           </svg>
-          <span>QR coming soon</span>
+          <span>QR Code Space</span>
         </div>
       </article>
     </div>

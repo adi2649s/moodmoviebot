@@ -151,7 +151,15 @@ button:not(:disabled):active, .action:active, .solid-button:not(:disabled):activ
 .nav-action[aria-current="page"] { color: var(--ink); background: var(--glass-band); box-shadow: inset 0 0 0 1px var(--glass-edge); }
 .nav-action[aria-current="page"] .od-icon { color: var(--signal); }
 .fav-count, .filter-count { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 var(--u); border-radius: var(--radius-pill); font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; background: var(--surface-up); color: var(--ink); }
-.header-tools { display: flex; align-items: center; gap: var(--s5); margin-left: auto; }
+.header-tools { display: flex; align-items: center; gap: var(--s4); margin-left: auto; }
+.donate-header-btn {
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+  min-height: 38px; padding: 0 16px; border-radius: var(--radius-pill);
+  border: 1px solid var(--brand); background: var(--brand); color: #ffffff;
+  font-family: var(--typewriter); font-size: var(--text-control); font-weight: 700;
+  line-height: 1; letter-spacing: -.02em; white-space: nowrap;
+}
+.donate-header-btn:hover { background: var(--button-hover); border-color: var(--button-hover); color: #ffffff; }
 .theme-switch { display: inline-flex; align-items: center; padding: 3px; border: 1px solid var(--line); border-radius: var(--radius-pill); background: var(--input); color: var(--subtle); }
 .theme-half { display: grid; place-items: center; width: 27px; height: 25px; border-radius: var(--radius-pill); }
 .theme-half .od-icon { --od-icon-size: 15px; }
@@ -685,6 +693,9 @@ button:not(:disabled):active, .action:active, .solid-button:not(:disabled):activ
 .hero-chat-launch:active, .another-match:not(:disabled):active, .action:active, .paging button:not(:disabled):active { transform: scale(.98); }
 @media (max-width: 1150px) {
   :root { --gutter: 32px; }
+  .header-inner { grid-template-columns: auto 1fr auto; gap: var(--s4); }
+  .main-nav { justify-self: center; }
+  .header-tools { gap: var(--s2); }
   .mood-description { font-size: var(--text-small); }
   .feature { grid-template-columns: minmax(0,.7fr) minmax(0,1.3fr); gap: var(--s5); }
   .action { padding-inline: var(--s3); }
@@ -797,6 +808,7 @@ button:not(:disabled):active, .action:active, .solid-button:not(:disabled):activ
 @media (max-width: 380px) {
   .brand { font-size: 19px; }
   .header-inner, .header-tools { gap: 4px; }
+  .donate-header-btn { min-height: 34px; padding: 0 10px; font-size: 12px; }
   .action { padding-inline: 10px; }
   .trailer-word { display: none; }
 }

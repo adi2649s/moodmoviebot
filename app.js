@@ -1002,7 +1002,7 @@
     closeWithoutReturn(byId("profile-dialog"));
     openLibrary("saved", byId("profile-open"));
   });
-  byId("about-open").addEventListener("click", (event) => {
+  byId("donate-open")?.addEventListener("click", (event) => {
     openDialog(byId("about-dialog"), event.currentTarget, byId("about-dialog").querySelector("[data-close]"));
   });
   byId("privacy-open")?.addEventListener("click", (event) => {
