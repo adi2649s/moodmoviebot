@@ -1,11 +1,12 @@
 import { html, useState, useEffect, useCallback, useMemo } from "../ui.js";
 import { navigate } from "../router.js";
-import { getTrendingTitles, getPopularTitles, getLocalCatalog, findLocalByTmdb } from "../tmdb.js";
+import { getTrendingTitles, getPopularTitles, findLocalByTmdb } from "../tmdb.js";
 import { getContinueWatching, removeContinueWatching, getWatchSignals } from "../storage.js";
 import { getProvider } from "../providers.js";
 import { STREAMING_PLATFORMS, getTitlesForPlatform } from "../catalogPlatforms.js";
 import { getPersonalizedRecommendations } from "../similarity.js";
 import { PosterCard } from "./PosterCard.js";
+import { TrendingRankCard } from "./TrendingRankCard.js";
 
 function readStoredFavorites() {
   try {
@@ -24,7 +25,6 @@ export function HomeDiscoveryExtras() {
   const [trending, setTrending] = useState([]);
   const [popular, setPopular] = useState([]);
   const [popularType, setPopularType] = useState("all");
-  const totalCount = getLocalCatalog().length;
 
   const activePlatform = useMemo(
     () => STREAMING_PLATFORMS.find((p) => p.id === activePlatformId) || STREAMING_PLATFORMS[0],
@@ -33,6 +33,14 @@ export function HomeDiscoveryExtras() {
   const platformTitles = useMemo(
     () => getTitlesForPlatform(activePlatformId),
     [activePlatformId]
+  );
+  const trendingMovies = useMemo(
+    () => trending.filter((item) => item.type === "movie").slice(0, 10),
+    [trending]
+  );
+  const trendingShows = useMemo(
+    () => trending.filter((item) => item.type === "tv").slice(0, 10),
+    [trending]
   );
 
   const refreshRecommendations = useCallback(async () => {
@@ -207,16 +215,40 @@ export function HomeDiscoveryExtras() {
         </div>
       </section>
 
-      ${trending.length ? html`
-        <section class="wrap discovery-band" aria-labelledby="trending-title">
+      ${trendingMovies.length ? html`
+        <section class="wrap discovery-band trending-showcase-band" aria-labelledby="trending-movies-title">
           <div class="section-bar">
-            <h2 class="section-title" id="trending-title">Trending now</h2>
-            <a class="text-button" href="/search" onClick=${(e) => { e.preventDefault(); navigate("/search"); }}>
-              Browse all ${totalCount} titles
+            <div>
+              <span class="trending-band-eyebrow">Top 10 · Movies</span>
+              <h2 class="section-title" id="trending-movies-title">Top Trending Movies</h2>
+            </div>
+            <a class="text-button" href="/search?type=movie" onClick=${(e) => { e.preventDefault(); navigate("/search?type=movie"); }}>
+              Browse all movies
             </a>
           </div>
-          <div class="catalog-grid">
-            ${trending.slice(0, 18).map((item) => html`<${PosterCard} key=${`tr:${item.type}:${item.tmdbId}`} item=${item} />`)}
+          <div class="trending-rank-rail" role="list" aria-label="Top 10 Trending Movies">
+            ${trendingMovies.map((item, idx) => html`
+              <${TrendingRankCard} key=${`tr-m:${item.tmdbId}`} item=${item} rank=${idx + 1} />
+            `)}
+          </div>
+        </section>
+      ` : null}
+
+      ${trendingShows.length ? html`
+        <section class="wrap discovery-band trending-showcase-band" aria-labelledby="trending-shows-title">
+          <div class="section-bar">
+            <div>
+              <span class="trending-band-eyebrow">Top 10 · Shows</span>
+              <h2 class="section-title" id="trending-shows-title">Top Trending Shows</h2>
+            </div>
+            <a class="text-button" href="/search?type=tv" onClick=${(e) => { e.preventDefault(); navigate("/search?type=tv"); }}>
+              Browse all shows
+            </a>
+          </div>
+          <div class="trending-rank-rail" role="list" aria-label="Top 10 Trending Shows">
+            ${trendingShows.map((item, idx) => html`
+              <${TrendingRankCard} key=${`tr-tv:${item.tmdbId}`} item=${item} rank=${idx + 1} />
+            `)}
           </div>
         </section>
       ` : null}

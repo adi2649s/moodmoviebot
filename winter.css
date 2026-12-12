@@ -8,8 +8,19 @@
   src: url("assets/fonts/CourierPrime-Bold.ttf") format("truetype");
   font-style: normal; font-weight: 700; font-display: swap;
 }
+@font-face {
+  font-family: "Playfair Display";
+  src: url("assets/fonts/PlayfairDisplay-Black.woff2") format("woff2");
+  font-style: normal; font-weight: 900; font-display: swap;
+}
+@font-face {
+  font-family: "Playfair Display";
+  src: url("assets/fonts/PlayfairDisplay-BlackItalic.woff2") format("woff2");
+  font-style: italic; font-weight: 900; font-display: swap;
+}
 :root {
   --typewriter: "Courier Prime", "Courier New", monospace;
+  --editorial-display: "Playfair Display", "Didot", "Bodoni MT", "Baskerville", Georgia, serif;
   --winter-ink: #f5f6f7;
   --reel-glass: rgb(18 22 29 / 77%);
   --reel-line: rgb(226 235 246 / 26%);

@@ -108,6 +108,227 @@ body.is-subview #snow-bank-wrap {
   content-visibility: auto;
   contain-intrinsic-size: 1px 460px;
 }
+.trending-band-eyebrow {
+  display: block;
+  margin-bottom: 3px;
+  font-family: var(--typewriter);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--signal);
+}
+.trending-showcase-band .section-bar {
+  align-items: flex-end;
+  gap: 14px;
+}
+.trending-showcase-band .text-button {
+  flex: none;
+  white-space: nowrap;
+}
+.trending-rank-rail {
+  display: flex;
+  align-items: flex-end;
+  gap: clamp(16px, 2vw, 28px);
+  overflow-x: auto;
+  padding: 20px 8px 14px;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
+}
+.trending-rank-card {
+  --rank-poster-w: 138px;
+  --rank-num-size: 92px;
+  /* Only tuck the poster under the numeral's edge — never over the glyph. */
+  --rank-overlap: calc(var(--rank-num-size) * -0.055);
+  flex: 0 0 auto;
+  scroll-snap-align: start;
+}
+.trending-rank-card[data-rank="1"] {
+  --rank-poster-w: 220px;
+  --rank-num-size: 184px;
+}
+.trending-rank-card[data-rank="2"] {
+  --rank-poster-w: 192px;
+  --rank-num-size: 152px;
+}
+.trending-rank-card[data-rank="3"] {
+  --rank-poster-w: 172px;
+  --rank-num-size: 130px;
+}
+.trending-rank-card[data-rank="4"] {
+  --rank-poster-w: 156px;
+  --rank-num-size: 112px;
+}
+.trending-rank-card[data-rank="5"] {
+  --rank-poster-w: 146px;
+  --rank-num-size: 100px;
+}
+.trending-rank-card[data-rank="7"] {
+  --rank-poster-w: 133px;
+  --rank-num-size: 88px;
+}
+.trending-rank-card[data-rank="8"] {
+  --rank-poster-w: 129px;
+  --rank-num-size: 85px;
+}
+.trending-rank-card[data-rank="9"] {
+  --rank-poster-w: 125px;
+  --rank-num-size: 82px;
+}
+.trending-rank-card[data-rank="10"] {
+  --rank-poster-w: 122px;
+  --rank-num-size: 79px;
+}
+.trending-rank-link {
+  gap: 10px;
+}
+.trending-rank-stage {
+  display: flex;
+  align-items: flex-end;
+}
+.trending-rank-num {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  margin-right: var(--rank-overlap, -15px);
+  padding-right: 4px;
+  padding-bottom: 2px;
+  font-family: var(--editorial-display);
+  font-style: italic;
+  font-weight: 900;
+  font-size: var(--rank-num-size, 90px);
+  line-height: 0.78;
+  letter-spacing: -0.04em;
+  user-select: none;
+  pointer-events: none;
+  background: linear-gradient(175deg, #f7f6f6 0%, #b5b1b8 56%, #45434a 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  -webkit-text-stroke: 1.5px rgb(255 255 255 / 26%);
+  filter: drop-shadow(0 8px 18px rgb(0 0 0 / 55%));
+  transition: transform var(--depth-time) var(--out), filter var(--depth-time);
+}
+.trending-rank-card.is-double-digit .trending-rank-num {
+  letter-spacing: -0.07em;
+}
+.trending-rank-card[data-rank="1"] .trending-rank-num {
+  background: linear-gradient(170deg, #fff7d6 0%, #f7c461 46%, #a0640a 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-stroke: 1.5px rgb(255 224 148 / 54%);
+  filter: drop-shadow(0 10px 24px rgb(247 196 97 / 28%));
+}
+.trending-rank-card[data-rank="2"] .trending-rank-num {
+  background: linear-gradient(175deg, #ffffff 0%, #cfd5e2 52%, #6b7280 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-stroke: 1.5px rgb(255 255 255 / 44%);
+}
+.trending-rank-card[data-rank="3"] .trending-rank-num {
+  background: linear-gradient(175deg, #ffe2cc 0%, #df8d5b 50%, #7d3e1b 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-stroke: 1.5px rgb(245 170 122 / 42%);
+}
+:root[data-theme="light"] .trending-rank-num {
+  background: linear-gradient(175deg, #272329 0%, #5e5863 62%, #9a949e 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-stroke: 1px rgb(20 18 24 / 22%);
+  filter: drop-shadow(0 6px 14px rgb(0 0 0 / 16%));
+}
+:root[data-theme="light"] .trending-rank-card[data-rank="1"] .trending-rank-num {
+  background: linear-gradient(170deg, #df9c16 0%, #9b6105 58%, #543102 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-stroke: 1px rgb(155 97 5 / 35%);
+}
+:root[data-theme="light"] .trending-rank-card[data-rank="2"] .trending-rank-num {
+  background: linear-gradient(175deg, #4b5263 0%, #7d8597 55%, #272c38 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+:root[data-theme="light"] .trending-rank-card[data-rank="3"] .trending-rank-num {
+  background: linear-gradient(175deg, #b65824 0%, #783512 60%, #401a07 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+.trending-rank-poster {
+  position: relative;
+  z-index: 2;
+  flex: none;
+  width: var(--rank-poster-w, 138px);
+}
+.trending-rank-card[data-rank="1"] .trending-rank-poster {
+  border-color: rgb(247 196 97 / 44%);
+  box-shadow: 0 18px 40px rgb(247 196 97 / 14%), 0 12px 26px rgb(0 0 0 / 48%), inset 0 1px 0 rgb(255 255 255 / 18%);
+}
+.trending-rank-card:hover .trending-rank-num {
+  transform: translate(-3px, -4px);
+}
+.trending-rank-info {
+  width: var(--rank-poster-w, 138px);
+  margin-left: auto;
+}
+.trending-rank-info .media-card-meta {
+  gap: 6px;
+  white-space: nowrap;
+}
+.trending-rank-info .tile-rating {
+  margin-left: auto;
+}
+@media (max-width: 680px) {
+  .trending-showcase-band .section-title {
+    font-size: clamp(19px, 5.2vw, 22px);
+    white-space: nowrap;
+  }
+  .trending-rank-rail {
+    gap: 14px;
+    padding: 14px 4px 12px;
+  }
+  .trending-rank-card {
+    --rank-poster-w: 104px;
+    --rank-num-size: 70px;
+  }
+  .trending-rank-card[data-rank="1"] {
+    --rank-poster-w: 160px;
+    --rank-num-size: 128px;
+  }
+  .trending-rank-card[data-rank="2"] {
+    --rank-poster-w: 142px;
+    --rank-num-size: 106px;
+  }
+  .trending-rank-card[data-rank="3"] {
+    --rank-poster-w: 128px;
+    --rank-num-size: 92px;
+  }
+  .trending-rank-card[data-rank="4"] {
+    --rank-poster-w: 118px;
+    --rank-num-size: 82px;
+  }
+  .trending-rank-card[data-rank="5"] {
+    --rank-poster-w: 110px;
+    --rank-num-size: 76px;
+  }
+  .trending-rank-card[data-rank="7"] {
+    --rank-poster-w: 101px;
+    --rank-num-size: 68px;
+  }
+  .trending-rank-card[data-rank="8"] {
+    --rank-poster-w: 98px;
+    --rank-num-size: 66px;
+  }
+  .trending-rank-card[data-rank="9"] {
+    --rank-poster-w: 96px;
+    --rank-num-size: 64px;
+  }
+  .trending-rank-card[data-rank="10"] {
+    --rank-poster-w: 94px;
+    --rank-num-size: 62px;
+  }
+}
 .catalog-grid {
   display: grid;
   gap: clamp(16px, 1.8vw, 24px) clamp(14px, 1.6vw, 20px);
