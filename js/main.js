@@ -59,7 +59,7 @@ function SpaShell() {
   }
 
   if (route.view === "search") {
-    return html`<${SearchView} initialQuery=${route.query} initialType=${route.type} />`;
+    return html`<${SearchView} initialQuery=${route.query} initialType=${route.type} initialGenre=${route.genre} />`;
   }
 
   if (route.view === "not-found") {

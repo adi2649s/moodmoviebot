@@ -65,12 +65,13 @@ export function parseRoute() {
     return { view: "login" };
   }
 
-  // /search?q=...&type=...
+  // /search?q=...&type=...&genre=...
   if (cleanPath === "/search") {
     return {
       view: "search",
       query: params.get("q") || "",
-      type: params.get("type") || "all"
+      type: params.get("type") || "all",
+      genre: params.get("genre") || "All"
     };
   }
 

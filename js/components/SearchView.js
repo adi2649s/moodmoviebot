@@ -1,14 +1,15 @@
 import { html, useState, useEffect, useMemo } from "../ui.js";
 import { navigate } from "../router.js";
 import { searchTitles, getLocalCatalog } from "../tmdb.js";
+import { isAnimeTitle } from "../catalogPlatforms.js";
 import { PosterCard } from "./PosterCard.js";
 
-const GENRE_FILTERS = ["All", "Action", "Adventure", "Animation", "Comedy", "Crime", "Drama", "Fantasy", "Horror", "Romance", "Science Fiction", "Thriller"];
+const GENRE_FILTERS = ["All", "Anime", "Action", "Adventure", "Animation", "Comedy", "Crime", "Drama", "Fantasy", "Horror", "Romance", "Science Fiction", "Thriller"];
 
-export function SearchView({ initialQuery = "", initialType = "all" }) {
+export function SearchView({ initialQuery = "", initialType = "all", initialGenre = "All" }) {
   const [query, setQuery] = useState(initialQuery);
   const [typeFilter, setTypeFilter] = useState(initialType);
-  const [genreFilter, setGenreFilter] = useState("All");
+  const [genreFilter, setGenreFilter] = useState(GENRE_FILTERS.includes(initialGenre) ? initialGenre : "All");
   const [results, setResults] = useState([]);
   const [visibleCount, setVisibleCount] = useState(60);
   const [loading, setLoading] = useState(false);
@@ -17,7 +18,10 @@ export function SearchView({ initialQuery = "", initialType = "all" }) {
   useEffect(() => {
     setQuery(initialQuery);
     setTypeFilter(initialType || "all");
-  }, [initialQuery, initialType]);
+    if (initialGenre && GENRE_FILTERS.includes(initialGenre)) {
+      setGenreFilter(initialGenre);
+    }
+  }, [initialQuery, initialType, initialGenre]);
 
   useEffect(() => {
     setVisibleCount(60);
@@ -37,6 +41,7 @@ export function SearchView({ initialQuery = "", initialType = "all" }) {
 
   const filteredResults = useMemo(() => {
     if (genreFilter === "All") return results;
+    if (genreFilter === "Anime") return results.filter((item) => isAnimeTitle(item));
     return results.filter((item) => Array.isArray(item.genres) && item.genres.includes(genreFilter));
   }, [results, genreFilter]);
 

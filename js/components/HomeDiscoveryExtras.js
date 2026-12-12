@@ -3,7 +3,7 @@ import { navigate } from "../router.js";
 import { getTrendingTitles, getPopularTitles, getLocalCatalog, findLocalByTmdb } from "../tmdb.js";
 import { getContinueWatching, removeContinueWatching, getWatchSignals } from "../storage.js";
 import { getProvider } from "../providers.js";
-import { STREAMING_PLATFORMS, getTitlesForPlatform } from "../catalogPlatforms.js";
+import { STREAMING_PLATFORMS, getTitlesForPlatform, getAnimeTitles } from "../catalogPlatforms.js";
 import { getPersonalizedRecommendations } from "../similarity.js";
 import { PosterCard } from "./PosterCard.js";
 
@@ -34,6 +34,7 @@ export function HomeDiscoveryExtras() {
     () => getTitlesForPlatform(activePlatformId),
     [activePlatformId]
   );
+  const animeTitles = useMemo(() => getAnimeTitles(), []);
 
   const refreshRecommendations = useCallback(async () => {
     const watched = getWatchSignals();
@@ -206,6 +207,28 @@ export function HomeDiscoveryExtras() {
           `)}
         </div>
       </section>
+
+      ${animeTitles.length ? html`
+        <section class="wrap discovery-band" aria-labelledby="anime-title">
+          <div class="section-bar">
+            <div>
+              <h2 class="section-title" id="anime-title">Anime</h2>
+              <p class="server-panel-note">${animeTitles.length} anime series &amp; films</p>
+            </div>
+            <a class="text-button" href="/search?genre=Anime" onClick=${(e) => { e.preventDefault(); navigate("/search?genre=Anime"); }}>
+              Browse all ${animeTitles.length} Anime
+            </a>
+          </div>
+          <div class="catalog-rail">
+            ${animeTitles.slice(0, 32).map((item) => html`
+              <${PosterCard}
+                key=${`anm:${item.type}:${item.tmdbId}`}
+                item=${item}
+              />
+            `)}
+          </div>
+        </section>
+      ` : null}
 
       ${trending.length ? html`
         <section class="wrap discovery-band" aria-labelledby="trending-title">
