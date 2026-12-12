@@ -877,15 +877,13 @@ class SpaHandler(SimpleHTTPRequestHandler):
         raw_cookie = self.headers.get("Cookie") or ""
         if not raw_cookie:
             return None
-        jar = SimpleCookie()
-        try:
-            jar.load(raw_cookie)
-        except Exception:
+        match = re.search(
+            r"(?:^|;\s*)" + re.escape(SESSION_COOKIE_NAME) + r'=([^;\s"]+)',
+            raw_cookie,
+        )
+        if not match:
             return None
-        morsel = jar.get(SESSION_COOKIE_NAME)
-        if not morsel:
-            return None
-        return _verify_session(morsel.value, self.headers.get("User-Agent") or "")
+        return _verify_session(match.group(1), self.headers.get("User-Agent") or "")
 
     def _require_csrf(self) -> bool:
         token = (self.headers.get("X-CSRF-Token") or "").strip()

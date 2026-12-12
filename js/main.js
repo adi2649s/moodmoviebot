@@ -127,7 +127,8 @@ async function ensureDashboardBooted() {
       initSearchSuggestions();
     }
     dashboardBooted = true;
-  })().catch(() => {
+  })().catch((err) => {
+    console.error("[MoodMovieBot] Dashboard boot failed:", err);
     dashboardBootPromise = null;
   });
   return dashboardBootPromise;
