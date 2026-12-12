@@ -259,13 +259,27 @@
         phase: Math.random() * TAU
       };
     }
+    function driftBaseline(u) {
+      const primary =
+        Math.sin(u * Math.PI * 2.7 + 0.4) * (height * 0.18) +
+        Math.cos(u * Math.PI * 5.9 + 1.1) * (height * 0.12) +
+        Math.sin(u * Math.PI * 11.3 + 2.3) * (height * 0.06) +
+        Math.cos(u * Math.PI * 19.7 + 0.7) * (height * 0.025);
+      const back =
+        Math.sin(u * Math.PI * 3.3 + 2.1) * (height * 0.19) +
+        Math.cos(u * Math.PI * 7.1 + 0.5) * (height * 0.11) +
+        Math.sin(u * Math.PI * 13.7 + 1.6) * (height * 0.045);
+      return {
+        front: clamp(height * 0.34 + primary, 4, height * 0.78),
+        back: clamp(height * 0.44 + back, 6, height * 0.86)
+      };
+    }
     function seedDrift() {
-      const cap = height * 0.42;
       for (let i = 0; i < cols; i++) {
         const u = i / Math.max(1, cols - 1);
-        const wave = Math.sin(u * Math.PI * 3.1 + 0.6) * 2.0 + Math.cos(u * Math.PI * 7.4) * 1.0;
-        heights[i] = clamp(height * 0.16 + wave, 4, cap);
-        backRidge[i] = clamp(height * 0.24 + Math.sin(u * Math.PI * 2.3 + 1.4) * 2.4 + Math.cos(u * Math.PI * 5.2) * 1.2, 6, height * 0.34);
+        const { front, back } = driftBaseline(u);
+        heights[i] = front;
+        backRidge[i] = back;
       }
       flakes.length = 0;
       const n = targetFlakeCount();
@@ -291,7 +305,7 @@
       heights = new Float32Array(cols);
       backRidge = new Float32Array(cols);
       if (oldCols > 4) {
-        const cap = height * 0.42;
+        const cap = height * 0.82;
         for (let i = 0; i < cols; i++) {
           const src = (i / Math.max(1, cols - 1)) * (oldCols - 1);
           const idx0 = Math.min(oldCols - 1, Math.floor(src));
@@ -299,7 +313,7 @@
           const t = src - idx0;
           heights[i] = clamp(oldHeights[idx0] * (1 - t) + oldHeights[idx1] * t, 0, cap);
           const u = i / Math.max(1, cols - 1);
-          backRidge[i] = clamp(height * 0.24 + Math.sin(u * Math.PI * 2.3 + 1.4) * 2.4 + Math.cos(u * Math.PI * 5.2) * 1.2, 6, height * 0.34);
+          backRidge[i] = driftBaseline(u).back;
         }
         const want = targetFlakeCount();
         while (flakes.length < want) flakes.push(spawnFlake(true));
@@ -359,7 +373,7 @@
       }
     }
     function stepSimulation(dt) {
-      const cap = height * 0.42;
+      const cap = height * 0.82;
       smoothRise += (targetRise - smoothRise) * (1 - Math.exp(-dt * 11));
       const lift = riseOffset();
 
@@ -394,16 +408,16 @@
         }
       }
 
-      const maxDiff = 1.4;
+      const maxDiff = 2.0;
       for (let pass = 0; pass < 3; pass++) {
         for (let i = 0; i < cols - 1; i++) {
           const diff = heights[i] - heights[i + 1];
           if (diff > maxDiff) {
-            const move = (diff - maxDiff) * 0.34;
+            const move = (diff - maxDiff) * 0.22;
             heights[i] -= move;
             heights[i + 1] += move;
           } else if (diff < -maxDiff) {
-            const move = (-diff - maxDiff) * 0.34;
+            const move = (-diff - maxDiff) * 0.22;
             heights[i + 1] -= move;
             heights[i] += move;
           }
@@ -461,7 +475,7 @@
 
       // Foreground interactive snowbank
       traceDriftPath(heights, lift);
-      const bankGrad = ctx.createLinearGradient(0, Math.max(0, height - 22), 0, height);
+      const bankGrad = ctx.createLinearGradient(0, Math.max(0, height - 32), 0, height);
       if (light) {
         bankGrad.addColorStop(0, "#ffffff");
         bankGrad.addColorStop(0.58, "#e6f0f9");
