@@ -365,46 +365,86 @@
     shelfButtons();
   }
 
+  const stillCache = new Map();
+
+  function preloadStill(file) {
+    if (!file || stillCache.has(file)) return stillCache.get(file) || null;
+    const pre = new Image();
+    pre.decoding = "async";
+    pre.referrerPolicy = "no-referrer";
+    pre.src = file;
+    if (stillCache.size >= 80) {
+      const oldest = stillCache.keys().next().value;
+      stillCache.delete(oldest);
+    }
+    stillCache.set(file, pre);
+    return pre;
+  }
+
+  function applyBackdropImage(src, size, instant) {
+    const animate = !instant && !reducedMotion.matches && document.documentElement.dataset.motion !== "paused";
+    scenes.forEach((layer) => {
+      const next = document.createElement("img");
+      next.alt = "";
+      next.decoding = "async";
+      next.referrerPolicy = "no-referrer";
+      if (size) [next.width, next.height] = size;
+      next.src = src;
+      const old = layer.lastElementChild;
+      if (!animate || !old) {
+        layer.replaceChildren(next);
+        return;
+      }
+      old.classList.remove("arriving-still");
+      next.classList.add("arriving-still");
+      layer.replaceChildren(old, next);
+      next.addEventListener("animationend", () => {
+        old.remove();
+        next.classList.remove("arriving-still");
+      }, { once: true });
+    });
+  }
+
   function renderBackdrops(movie) {
     const file = movie?.still || "";
     if (sceneSource === file) return;
     sceneSource = file;
     const revision = ++sceneRevision;
-    if (!movie) {
+    if (!movie || !file) {
       scenes.forEach((layer) => layer.replaceChildren());
       return;
     }
-    const image = new Image();
+
+    const cached = preloadStill(file);
+    if (cached && cached.complete && cached.naturalWidth > 0) {
+      applyBackdropImage(file, movie.stillSize, false);
+      return;
+    }
+
+    // Never leave the previous movie's backdrop waiting while the new high-res still downloads:
+    // immediately paint the already-cached poster on frame 0, then promote to full still once ready.
+    if (movie.poster && movie.poster !== file) {
+      applyBackdropImage(movie.poster, movie.posterSize, true);
+    }
+
+    const image = cached || new Image();
     image.alt = "";
     image.decoding = "async";
     image.referrerPolicy = "no-referrer";
-    [image.width, image.height] = movie.stillSize;
-    image.onload = () => {
+    const onReady = () => {
       if (revision !== sceneRevision) return;
-      image.onload = null;
-      const animate = !reducedMotion.matches && document.documentElement.dataset.motion !== "paused";
-      scenes.forEach((layer) => {
-        const next = image.cloneNode(false);
-        const old = layer.lastElementChild;
-        if (!animate || !old) {
-          layer.replaceChildren(next);
-          return;
-        }
-        old.classList.remove("arriving-still");
-        next.classList.add("arriving-still");
-        layer.replaceChildren(old, next);
-        next.addEventListener("animationend", () => {
-          old.remove();
-          next.classList.remove("arriving-still");
-        }, { once: true });
-      });
+      applyBackdropImage(file, movie.stillSize, false);
     };
-    image.onerror = () => {
+    const onFail = () => {
       if (revision !== sceneRevision) return;
-      scenes.forEach((layer) => layer.replaceChildren());
-      sceneSource = "";
+      if (!movie.poster) {
+        scenes.forEach((layer) => layer.replaceChildren());
+        sceneSource = "";
+      }
     };
-    image.src = file;
+    image.addEventListener("load", onReady, { once: true });
+    image.addEventListener("error", onFail, { once: true });
+    if (!image.src) image.src = file;
   }
 
   function clearHeroTrailer() {
@@ -501,7 +541,12 @@
     cinema?.sync(matchesNow, state.title);
     const activeIndex = matchesNow.findIndex((item) => item.id === state.title);
     if (activeIndex >= 0 && matchesNow.length > 1) {
-      window.MoodHero?.prefetch(matchesNow[(activeIndex + 1) % matchesNow.length]);
+      const nextMovie = matchesNow[(activeIndex + 1) % matchesNow.length];
+      window.MoodHero?.prefetch(nextMovie);
+      for (const step of [-2, -1, 1, 2]) {
+        const adj = matchesNow[(activeIndex + step + matchesNow.length) % matchesNow.length];
+        if (adj?.still) preloadStill(adj.still);
+      }
     }
     renderBackdrops(movie);
     renderHeroTrailer(movie);

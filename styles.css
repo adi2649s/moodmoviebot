@@ -64,9 +64,9 @@
   --case-depth: 8px;
   --case-shadow: 4px 12px 22px rgb(0 0 0 / 42%);
   --perspective: 1050px;
-  --depth-time: 220ms;
-  --pick-time: 360ms;
-  --heart-time: 260ms;
+  --depth-time: 200ms;
+  --pick-time: 210ms;
+  --heart-time: 240ms;
 }
 :root[data-theme="light"] {
   color-scheme: light;

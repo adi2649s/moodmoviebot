@@ -742,6 +742,7 @@
     let spinFrame = 0, dragFrame = 0, dragLean = 0, timer = 0, drag = null, suppressClickUntil = 0;
     let visible = true, hovered = false, suspended = false;
     let activeRecs = new Set();
+    const stillPrefetched = new Set();
     const snow = snowfall(byId("snowfall"));
     const drift = snowBank(byId("snow-bank"));
 
@@ -764,6 +765,14 @@
           const amount = Math.abs(d);
           ensureCard(rec);
           if (!rec.img.hasAttribute("src")) rec.img.src = rec.movie.poster;
+          if (Math.abs(offset) <= 3 && rec.movie.still && !stillPrefetched.has(rec.movie.still)) {
+            if (stillPrefetched.size > 120) stillPrefetched.clear();
+            stillPrefetched.add(rec.movie.still);
+            const bg = new Image();
+            bg.decoding = "async";
+            bg.referrerPolicy = "no-referrer";
+            bg.src = rec.movie.still;
+          }
           if (amount >= 2.65) continue;
 
           nextActive.add(rec);
