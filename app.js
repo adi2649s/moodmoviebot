@@ -749,6 +749,7 @@
     else next.delete(id);
     state.favorites = next;
     store("favorites", JSON.stringify([...next]));
+    window.dispatchEvent(new CustomEvent("moodmovie:watch-updated"));
     renderFavoriteControls();
     if (byId("library").open) {
       const list = byId("library-list");

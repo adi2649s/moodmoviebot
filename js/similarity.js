@@ -425,4 +425,140 @@ export function explainSimilarity(bestItem, match, { short = false } = {}) {
   return sentences.join(" ");
 }
 
+/**
+ * Multi-signal ML taste recommender fallback for instant client updates.
+ * Combines weighted watched + favorite TF-IDF vectors with concept, genre,
+ * and mood affinity, then reranks top results with MMR diversity.
+ */
+export function getPersonalizedRecommendations({ watched = [], favorites = [], limit = 18 } = {}) {
+  const entries = buildIndex();
+  if (!entries.length) return { ready: false, tasteSummary: "", items: [] };
+
+  const seedWeights = new Map();
+  const seedMeta = new Map();
+
+  const sortedWatch = [...(Array.isArray(watched) ? watched : [])]
+    .filter((w) => w && w.tmdbId)
+    .sort((a, b) => (Number(b.updatedAt) || 0) - (Number(a.updatedAt) || 0))
+    .slice(0, 36);
+
+  sortedWatch.forEach((w, rank) => {
+    const entry = findEntry({ type: w.type, tmdbId: w.tmdbId, id: w.id });
+    if (!entry) return;
+    const recency = Math.exp(-rank * 0.24);
+    const sec = Math.max(0, Math.min(14400, Number(w.watchSeconds) || 0));
+    const eps = Math.max(1, Math.min(30, Number(w.episodesWatched) || 1));
+    const views = Math.max(1, Math.min(20, Number(w.views) || 1));
+    const engagement = 0.85 + Math.min(1.3, Math.log1p(sec / 25) * 0.36) + Math.min(0.65, (eps - 1) * 0.2) + Math.min(0.35, (views - 1) * 0.12);
+    const scale = w.eventType === "detail" ? 0.35 : 1.0;
+    const weight = recency * engagement * scale;
+    seedWeights.set(entry, (seedWeights.get(entry) || 0) + weight);
+    if (!seedMeta.has(entry) || weight > seedMeta.get(entry)) seedMeta.set(entry, weight);
+  });
+
+  for (const fav of (Array.isArray(favorites) ? favorites : []).slice(0, 36)) {
+    const entry = findEntry(typeof fav === "string" ? { id: fav } : fav);
+    if (!entry) continue;
+    const weight = 1.55;
+    seedWeights.set(entry, (seedWeights.get(entry) || 0) + weight);
+    if (!seedMeta.has(entry)) seedMeta.set(entry, weight);
+  }
+
+  if (!seedWeights.size) return { ready: false, tasteSummary: "", items: [] };
+
+  const userVec = new Map();
+  const genreWeights = new Map();
+  const moodWeights = new Map();
+
+  for (const [entry, w] of seedWeights) {
+    const invNorm = w / (entry.norm || 1);
+    for (const [token, val] of entry.vector) {
+      userVec.set(token, (userVec.get(token) || 0) + val * invNorm);
+    }
+    for (const g of entry.genres) genreWeights.set(g, (genreWeights.get(g) || 0) + w);
+    for (const m of entry.moods) moodWeights.set(m, (moodWeights.get(m) || 0) + w);
+  }
+
+  let uSq = 0;
+  for (const val of userVec.values()) uSq += val * val;
+  const uNorm = Math.sqrt(uSq) || 1;
+  const maxG = Math.max(1e-6, ...genreWeights.values());
+  const maxM = Math.max(1e-6, ...moodWeights.values());
+
+  const seenSet = new Set(seedWeights.keys());
+  const seedList = [...seedWeights.entries()];
+  const candidates = [];
+
+  for (const entry of entries) {
+    if (seenSet.has(entry)) continue;
+    let dot = 0;
+    for (const [token, val] of entry.vector) {
+      const uVal = userVec.get(token);
+      if (uVal) dot += val * uVal;
+    }
+    const cosine = dot / ((entry.norm || 1) * uNorm);
+    const gScore = entry.genres.length
+      ? entry.genres.reduce((acc, g) => acc + (genreWeights.get(g) || 0), 0) / (entry.genres.length * maxG)
+      : 0;
+    const mScore = entry.moods.length
+      ? entry.moods.reduce((acc, m) => acc + (moodWeights.get(m) || 0), 0) / (entry.moods.length * maxM)
+      : 0;
+    const score = cosine * 0.56 + gScore * 0.24 + mScore * 0.14 + (entry.rating / 10) * 0.06;
+    if (score <= 0.08) continue;
+    candidates.push({ entry, score });
+  }
+
+  candidates.sort((a, b) => b.score - a.score);
+  const pool = candidates.slice(0, Math.max(60, limit * 4));
+  const picked = [];
+  const used = new Set();
+
+  while (picked.length < limit && used.size < pool.length) {
+    let bestCand = null;
+    let bestMmr = -Infinity;
+    for (const cand of pool) {
+      if (used.has(cand)) continue;
+      let maxSim = 0;
+      for (const prev of picked) {
+        const sim = plotSimilarity(cand.entry, prev.entry).cosine;
+        if (sim > maxSim) maxSim = sim;
+      }
+      const mmr = 0.78 * cand.score - 0.22 * maxSim;
+      if (mmr > bestMmr) {
+        bestMmr = mmr;
+        bestCand = cand;
+      }
+    }
+    if (!bestCand) break;
+    used.add(bestCand);
+    picked.push(bestCand);
+  }
+
+  const topSeeds = [...seedMeta.entries()].sort((a, b) => b[1] - a[1]).slice(0, 2).map(([e]) => e.item.title);
+  const topGenres = [...genreWeights.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([g]) => GENRE_WORDS[g] || g);
+  const tasteSummary = topSeeds.length && topGenres.length
+    ? `Learned from ${joinList(topSeeds)} · tuned for ${joinList(topGenres)}`
+    : "AI taste profile from your activity";
+
+  const items = picked.map(({ entry, score }) => {
+    let bestSeed = topSeeds[0] || "";
+    let bestSeedScore = -1;
+    for (const [seedEntry, w] of seedList) {
+      const s = plotSimilarity(entry, seedEntry).cosine * w;
+      if (s > bestSeedScore) {
+        bestSeedScore = s;
+        bestSeed = seedEntry.item.title;
+      }
+    }
+    const matchPct = Math.max(72, Math.min(98, Math.round(68 + score * 58)));
+    return {
+      ...entry.item,
+      matchPct,
+      reason: bestSeed ? `${matchPct}% match · Like ${bestSeed}` : `${matchPct}% AI match`
+    };
+  });
+
+  return { ready: Boolean(items.length), tasteSummary, items };
+}
+
 export { CONCEPT_LABELS, MOOD_WORDS };

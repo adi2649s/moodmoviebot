@@ -48,6 +48,7 @@ try:
         record_training_feedback,
         stream_chat_events,
     )
+    from ai.recommender import recommend_for_user
     HAS_COMPANION = True
 except Exception:
     HAS_COMPANION = False
@@ -463,6 +464,7 @@ RATE_LIMITS = {
     "/api/providers/probe": (30, 60),
     "/api/chat": (20, 60),
     "/api/chat/feedback": (5, 60),
+    "/api/recommendations": (30, 60),
     "/api/auth/google": (20, 60),
     "/api/auth/logout": (20, 60),
 }
@@ -470,6 +472,7 @@ BODY_LIMITS = {
     "/api/providers/probe": 65536,
     "/api/chat": 131072,
     "/api/chat/feedback": 8192,
+    "/api/recommendations": 32768,
     "/api/auth/google": 16384,
     "/api/auth/logout": 4096,
 }
@@ -718,6 +721,7 @@ class SpaHandler(SimpleHTTPRequestHandler):
             "/api/providers/probe": self._handle_provider_probe,
             "/api/chat": self._handle_chat_stream,
             "/api/chat/feedback": self._handle_chat_feedback,
+            "/api/recommendations": self._handle_recommendations,
             "/api/auth/google": self._handle_auth_google,
             "/api/auth/logout": self._handle_auth_logout,
         }
@@ -727,7 +731,7 @@ class SpaHandler(SimpleHTTPRequestHandler):
         if path not in handlers:
             self._send_json(404, {"error": "Not found"})
             return
-        if path in ("/api/providers/probe", "/api/chat", "/api/chat/feedback") and not self._current_session():
+        if path in ("/api/providers/probe", "/api/chat", "/api/chat/feedback", "/api/recommendations") and not self._current_session():
             self._send_json(401, {"error": "Sign in required"})
             return
         if not self._require_csrf():
@@ -873,6 +877,23 @@ class SpaHandler(SimpleHTTPRequestHandler):
             rating=payload.get("rating", "up"),
         )
         self._send_json(200 if res.get("saved") else 400, res)
+
+    def _handle_recommendations(self):
+        if not HAS_COMPANION:
+            self._send_json(503, {"error": "ML recommender unavailable"})
+            return
+        payload = self._read_json_body()
+        if payload is None:
+            self._send_json(400, {"error": "Invalid JSON payload"})
+            return
+        watched = payload.get("watched") if isinstance(payload.get("watched"), list) else []
+        favorites = payload.get("favorites") if isinstance(payload.get("favorites"), list) else []
+        try:
+            limit = max(1, min(30, int(payload.get("limit") or 18)))
+        except (TypeError, ValueError):
+            limit = 18
+        result = recommend_for_user(watched=watched, favorites=favorites, limit=limit)
+        self._send_json(200, result)
 
     def _handle_chat_stream(self):
         if not HAS_COMPANION:

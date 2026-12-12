@@ -36,6 +36,7 @@ export function clearUserStorage() {
         || k === PREFIX + "favorites"
         || k === PREFIX + "name"
         || k === PREFIX + "continueWatching"
+        || k === PREFIX + "watchSignals"
         || k === PREFIX + "preferredProvider"
         || k.startsWith(PREFIX + "titleProvider.")
       ) {
@@ -124,6 +125,58 @@ export function recordContinueWatching(entry) {
     ...current
   ].slice(0, 16);
   safeSet("continueWatching", JSON.stringify(next));
+  try {
+    window.dispatchEvent(new CustomEvent("moodmovie:watch-updated"));
+  } catch {
+    // ignore
+  }
+  return next;
+}
+
+export function getWatchSignals() {
+  const list = safeJsonGet("watchSignals", []);
+  return Array.isArray(list) ? list : [];
+}
+
+export function recordWatchSignal(entry) {
+  if (!entry || !entry.tmdbId) return [];
+  const type = entry.type === "tv" ? "tv" : "movie";
+  const key = `${type}:${entry.tmdbId}`;
+  const current = getWatchSignals();
+  const existing = current.find((item) => `${item.type}:${item.tmdbId}` === key);
+  const secondsDelta = Math.max(0, Math.min(300, Number(entry.secondsDelta) || 0));
+  const eventType = entry.eventType === "detail" && existing?.eventType === "watch"
+    ? "watch"
+    : (entry.eventType || existing?.eventType || "watch");
+
+  const episodeKey = type === "tv" ? `${entry.season || 1}:${entry.episode || 1}` : null;
+  const seenEpisodes = new Set(Array.isArray(existing?.episodes) ? existing.episodes : []);
+  if (episodeKey && eventType === "watch") seenEpisodes.add(episodeKey);
+
+  const updated = {
+    tmdbId: Number(entry.tmdbId) || entry.tmdbId,
+    type,
+    title: String(entry.title || existing?.title || "").slice(0, 120),
+    genres: Array.isArray(entry.genres) && entry.genres.length ? entry.genres.slice(0, 6) : (existing?.genres || []),
+    moods: Array.isArray(entry.moods) && entry.moods.length ? entry.moods.slice(0, 4) : (existing?.moods || []),
+    watchSeconds: Math.min(14400, (Number(existing?.watchSeconds) || 0) + secondsDelta),
+    views: Math.min(20, (Number(existing?.views) || 0) + (entry.incrementView ? 1 : 0) || 1),
+    episodes: Array.from(seenEpisodes).slice(-24),
+    episodesWatched: Math.max(1, seenEpisodes.size || 1),
+    eventType,
+    updatedAt: Date.now()
+  };
+
+  const next = [
+    updated,
+    ...current.filter((item) => `${item.type}:${item.tmdbId}` !== key)
+  ].slice(0, 36);
+  safeSet("watchSignals", JSON.stringify(next));
+  try {
+    window.dispatchEvent(new CustomEvent("moodmovie:watch-updated"));
+  } catch {
+    // ignore
+  }
   return next;
 }
 
@@ -132,5 +185,10 @@ export function removeContinueWatching(type, tmdbId) {
     (item) => !(String(item.tmdbId) === String(tmdbId) && item.type === type)
   );
   safeSet("continueWatching", JSON.stringify(next));
+  try {
+    window.dispatchEvent(new CustomEvent("moodmovie:watch-updated"));
+  } catch {
+    // ignore
+  }
   return next;
 }

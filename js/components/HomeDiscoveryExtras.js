@@ -1,21 +1,105 @@
-import { html, useState, useEffect } from "../ui.js";
+import { html, useState, useEffect, useCallback } from "../ui.js";
 import { navigate } from "../router.js";
-import { getTrendingTitles, getPopularTitles, getLocalCatalog } from "../tmdb.js";
-import { getContinueWatching, removeContinueWatching } from "../storage.js";
+import { getTrendingTitles, getPopularTitles, getLocalCatalog, findLocalByTmdb } from "../tmdb.js";
+import { getContinueWatching, removeContinueWatching, getWatchSignals } from "../storage.js";
 import { getProvider } from "../providers.js";
+import { getPersonalizedRecommendations } from "../similarity.js";
 import { PosterCard } from "./PosterCard.js";
+
+function readStoredFavorites() {
+  try {
+    const raw = localStorage.getItem("moodmovie.favorites");
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
 
 export function HomeDiscoveryExtras() {
   const [continueList, setContinueList] = useState(() => getContinueWatching());
+  const [aiRecs, setAiRecs] = useState({ ready: false, tasteSummary: "", items: [] });
   const [trending, setTrending] = useState([]);
   const [popular, setPopular] = useState([]);
   const [popularType, setPopularType] = useState("all");
   const totalCount = getLocalCatalog().length;
 
+  const refreshRecommendations = useCallback(async () => {
+    const watched = getWatchSignals();
+    const cw = getContinueWatching();
+    const favorites = readStoredFavorites();
+
+    // Merge continueWatching entries in case older watches predate watchSignals
+    const merged = [...watched];
+    const seen = new Set(merged.map((w) => `${w.type}:${w.tmdbId}`));
+    for (const item of cw) {
+      const k = `${item.type}:${item.tmdbId}`;
+      if (!seen.has(k)) {
+        seen.add(k);
+        merged.push({ ...item, watchSeconds: 30, eventType: "watch" });
+      }
+    }
+
+    if (!merged.length && !favorites.length) {
+      setAiRecs({ ready: false, tasteSummary: "", items: [] });
+      return;
+    }
+
+    const localRec = getPersonalizedRecommendations({ watched: merged, favorites, limit: 18 });
+    if (localRec.ready) setAiRecs(localRec);
+
+    try {
+      const csrf = window.__APP_CONFIG__?.csrfToken || "";
+      const resp = await fetch("/api/recommendations", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-CSRF-Token": csrf
+        },
+        body: JSON.stringify({
+          watched: merged.slice(0, 30),
+          favorites: favorites.slice(0, 30),
+          limit: 18
+        })
+      });
+      if (!resp.ok) return;
+      const data = await resp.json();
+      if (data?.ready && Array.isArray(data.items) && data.items.length) {
+        const hydrated = data.items
+          .map((rec) => {
+            const full = findLocalByTmdb(rec.type, rec.tmdbId);
+            return full ? { ...full, reason: rec.reason, matchPct: rec.matchPct } : null;
+          })
+          .filter(Boolean);
+        if (hydrated.length) {
+          setAiRecs({
+            ready: true,
+            tasteSummary: data.tasteSummary || localRec.tasteSummary,
+            items: hydrated
+          });
+        }
+      }
+    } catch {
+      // Keep local ML recommendations seamlessly when network is busy
+    }
+  }, []);
+
   useEffect(() => {
     setContinueList(getContinueWatching());
     getTrendingTitles().then(setTrending);
-  }, []);
+    refreshRecommendations();
+
+    const onWatchUpdated = () => {
+      setContinueList(getContinueWatching());
+      refreshRecommendations();
+    };
+    window.addEventListener("moodmovie:watch-updated", onWatchUpdated);
+    window.addEventListener("storage", onWatchUpdated);
+    return () => {
+      window.removeEventListener("moodmovie:watch-updated", onWatchUpdated);
+      window.removeEventListener("storage", onWatchUpdated);
+    };
+  }, [refreshRecommendations]);
 
   useEffect(() => {
     getPopularTitles(popularType).then(setPopular);
@@ -33,7 +117,6 @@ export function HomeDiscoveryExtras() {
         <section class="wrap discovery-band" aria-labelledby="continue-title">
           <div class="section-bar">
             <h2 class="section-title" id="continue-title">Continue watching</h2>
-            <span class="server-panel-note">Saved locally per title</span>
           </div>
           <div class="catalog-rail">
             ${continueList.map((item) => {
@@ -56,6 +139,26 @@ export function HomeDiscoveryExtras() {
                 </div>
               `;
             })}
+          </div>
+        </section>
+      ` : null}
+
+      ${aiRecs.ready && aiRecs.items.length ? html`
+        <section class="wrap discovery-band" aria-labelledby="ai-recommended-title">
+          <div class="section-bar">
+            <div>
+              <h2 class="section-title" id="ai-recommended-title">Picked for you</h2>
+              ${aiRecs.tasteSummary ? html`<p class="server-panel-note">${aiRecs.tasteSummary}</p>` : null}
+            </div>
+          </div>
+          <div class="catalog-rail">
+            ${aiRecs.items.map((item) => html`
+              <${PosterCard}
+                key=${`ai:${item.type}:${item.tmdbId}`}
+                item=${item}
+                sublabel=${item.reason || ""}
+              />
+            `)}
           </div>
         </section>
       ` : null}

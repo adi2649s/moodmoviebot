@@ -9,6 +9,7 @@ import {
 } from "../tmdb.js";
 import { getSimilarTitles, explainSimilarity, MOOD_WORDS } from "../similarity.js";
 import { openCinemaChat, setActiveChatMovie } from "../chatBus.js";
+import { recordWatchSignal } from "../storage.js";
 
 export function DetailView({ type, tmdbId }) {
   const isTv = type === "tv";
@@ -35,6 +36,16 @@ export function DetailView({ type, tmdbId }) {
         year: data.year,
         genres: data.genres || [],
         plot: data.plot || ""
+      });
+      recordWatchSignal({
+        tmdbId: data.tmdbId,
+        type: data.type,
+        title: data.title,
+        genres: data.genres || [],
+        moods: data.moods || [],
+        secondsDelta: 5,
+        incrementView: true,
+        eventType: "detail"
       });
     });
     return () => { active = false; };

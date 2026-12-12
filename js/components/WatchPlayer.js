@@ -14,7 +14,8 @@ import {
 import {
   resolveInitialProvider,
   setTitleProvider,
-  recordContinueWatching
+  recordContinueWatching,
+  recordWatchSignal
 } from "../storage.js";
 import { openCinemaChat, setActiveChatMovie } from "../chatBus.js";
 
@@ -142,9 +143,41 @@ export function WatchPlayer({ type, tmdbId, season = 1, episode = 1, serverParam
         episode: currentEpisode,
         serverId: activeProvider.id
       });
+      recordWatchSignal({
+        tmdbId: data.tmdbId,
+        type,
+        title: data.title,
+        genres: data.genres || [],
+        moods: data.moods || [],
+        season: currentSeason,
+        episode: currentEpisode,
+        secondsDelta: 10,
+        incrementView: true,
+        eventType: "watch"
+      });
     });
     return () => { active = false; };
   }, [type, tmdbId, isTv, currentSeason, currentEpisode]);
+
+  useEffect(() => {
+    if (!details?.tmdbId) return undefined;
+    const heartbeat = window.setInterval(() => {
+      if (document.hidden) return;
+      recordWatchSignal({
+        tmdbId: details.tmdbId,
+        type,
+        title: details.title,
+        genres: details.genres || [],
+        moods: details.moods || [],
+        season: currentSeason,
+        episode: currentEpisode,
+        secondsDelta: 20,
+        incrementView: false,
+        eventType: "watch"
+      });
+    }, 20000);
+    return () => clearInterval(heartbeat);
+  }, [details, type, currentSeason, currentEpisode]);
 
   useEffect(() => {
     if (!isTv) {
