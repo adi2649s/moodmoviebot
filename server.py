@@ -143,9 +143,23 @@ def _oauth_creds() -> tuple[str, str]:
     return cid, csec
 
 
+def _effective_public_origin(env: dict[str, str] | None = None) -> str:
+    env = env if env is not None else _runtime_env()
+    pub = env.get("PUBLIC_ORIGIN", "").strip().rstrip("/")
+    if pub:
+        return pub
+    render_url = env.get("RENDER_EXTERNAL_URL", "").strip().rstrip("/")
+    if render_url:
+        return render_url
+    railway_dom = env.get("RAILWAY_PUBLIC_DOMAIN", "").strip().strip("/")
+    if railway_dom:
+        return f"https://{railway_dom}"
+    return ""
+
+
 def _is_https_mode(headers=None) -> bool:
     env = _runtime_env()
-    pub = env.get("PUBLIC_ORIGIN", "").strip().lower()
+    pub = _effective_public_origin(env).lower()
     if pub.startswith("https://"):
         return True
     if env.get("TRUST_PROXY", "").strip() == "1" and headers is not None:
@@ -160,7 +174,13 @@ def _allowed_hosts_set() -> set[str]:
     extra = env.get("ALLOWED_HOSTS", "").strip()
     if extra:
         hosts.update(h.strip().lower() for h in extra.split(",") if h.strip())
-    pub = env.get("PUBLIC_ORIGIN", "").strip()
+    render_host = env.get("RENDER_EXTERNAL_HOSTNAME", "").strip().lower()
+    if render_host:
+        hosts.add(render_host)
+    railway_dom = env.get("RAILWAY_PUBLIC_DOMAIN", "").strip().lower()
+    if railway_dom:
+        hosts.add(railway_dom)
+    pub = _effective_public_origin(env)
     if pub:
         parsed = urllib.parse.urlparse(pub)
         if parsed.netloc:
@@ -634,10 +654,16 @@ class SpaHandler(SimpleHTTPRequestHandler):
 
     def _client_ip(self) -> str:
         raw_ip = self.client_address[0] if self.client_address else "127.0.0.1"
-        if _runtime_env().get("TRUST_PROXY", "").strip() == "1" and raw_ip in ("127.0.0.1", "::1"):
-            xff = (self.headers.get("X-Forwarded-For") or "").split(",")[0].strip()
-            if xff:
-                return xff[:64]
+        if _runtime_env().get("TRUST_PROXY", "").strip() == "1":
+            try:
+                ip_obj = ipaddress.ip_address(raw_ip)
+                is_proxy_hop = ip_obj.is_loopback or ip_obj.is_private
+            except ValueError:
+                is_proxy_hop = raw_ip in ("127.0.0.1", "::1")
+            if is_proxy_hop:
+                xff = (self.headers.get("X-Forwarded-For") or "").split(",")[0].strip()
+                if xff:
+                    return xff[:64]
         return raw_ip
 
     def _session_cookie_header(self, value: str, max_age: int) -> str:
@@ -652,7 +678,7 @@ class SpaHandler(SimpleHTTPRequestHandler):
         if origin is None:
             return True
         allowed_origins = {f"http://{host}", f"https://{host}"} if _is_https_mode(self.headers) else {f"http://{host}"}
-        pub = _runtime_env().get("PUBLIC_ORIGIN", "").strip().rstrip("/").lower()
+        pub = _effective_public_origin().lower()
         if pub:
             allowed_origins.add(pub)
         return origin.lower() in allowed_origins
