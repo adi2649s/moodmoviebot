@@ -8,6 +8,7 @@
  */
 
 import { getSimilarTitles, explainSimilarity } from "./similarity.js";
+import { isReleasedTitle } from "./release.js";
 
 const EMOTION_RULES = [
   { key: "heartbroken", label: "Deeply Moved · Empathetic", words: ["cry", "cried", "crying", "broke", "heartbreak", "heartbroken", "sad", "tears", "devastated", "sob", "hurt", "died", "death", "goodbye"] },
@@ -45,7 +46,8 @@ function analyzeLocalState(text) {
 }
 
 function findCatalogTitleInText(text) {
-  const catalog = Array.isArray(window.MOOD_MOVIES) ? window.MOOD_MOVIES : [];
+  const catalog = (Array.isArray(window.MOOD_MOVIES) ? window.MOOD_MOVIES : [])
+    .filter((item) => isReleasedTitle(item));
   const low = ` ${String(text || "").toLowerCase().replace(/[^a-z0-9\s:]/g, " ")} `;
   let best = null;
   for (const item of catalog) {

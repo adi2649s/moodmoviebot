@@ -665,6 +665,19 @@ def probe_single_provider(target: dict) -> dict:
     }
 
 
+HANDLED_ROUTE_RE = re.compile(
+    r"^/(?:(?:movie|tv)/[^/.]+|watch/(?:movie|tv)/[^/.]+(?:/\d+(?:/\d+)?)?|search|login)/?$",
+    re.IGNORECASE,
+)
+
+
+def is_spa_route(path: str) -> bool:
+    """True for routes the client-side router knows how to render."""
+    if path in ("/", "/index.html"):
+        return True
+    return bool(HANDLED_ROUTE_RE.fullmatch(path))
+
+
 class SpaHandler(SimpleHTTPRequestHandler):
     timeout = 15  # drop stalled connections
 
@@ -791,11 +804,21 @@ class SpaHandler(SimpleHTTPRequestHandler):
         if req_path == "/api/auth/session" and not head:
             self._handle_auth_session()
             return
-        is_route = "." not in Path(req_path).name and not req_path.startswith(("/assets/", "/js/"))
-        if req_path in ("/", "/index.html") or (is_route and not self._public_file()):
+        is_navigation = (
+            "." not in Path(req_path).name
+            and not req_path.startswith(("/assets/", "/js/", "/api/"))
+        )
+        if req_path in ("/", "/index.html") or is_spa_route(req_path):
             self._serve_index(head)
+        elif is_navigation:
+            # Unknown client route: render the in-app 404 page with a real 404
+            # status so crawlers, shared links, and analytics see it correctly.
+            self._serve_index(head, status=404)
         elif not self._public_file():
-            self.send_error(404)
+            if req_path.startswith("/api/"):
+                self._send_json(404, {"error": "Not found"})
+            else:
+                self.send_error(404)
         elif self._requires_auth_file(req_path) and not self._current_session():
             self._send_json(401, {"error": "Sign in required"})
         elif head:
@@ -1106,7 +1129,7 @@ class SpaHandler(SimpleHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
-    def _serve_index(self, head=False):
+    def _serve_index(self, head=False, status=200):
         html_text = (ROOT / "index.html").read_text(encoding="utf-8")
         session = self._current_session()
         client_id, _ = _oauth_creds()
@@ -1139,7 +1162,7 @@ class SpaHandler(SimpleHTTPRequestHandler):
         boot = f'<script nonce="{csp_nonce}">window.__APP_CONFIG__ = {json.dumps(app_cfg)};</script>'
         html_text = html_text.replace("</head>", f"  {boot}\n</head>", 1)
         payload = html_text.encode("utf-8")
-        self.send_response(200)
+        self.send_response(status)
         self.send_header("Content-Type", "text/html; charset=utf-8")
         self.send_header("Content-Length", str(len(payload)))
         self.end_headers()

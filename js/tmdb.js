@@ -1,8 +1,14 @@
+import { isReleasedTitle } from "./release.js";
+
 const detailCache = new Map();
 const seasonCache = new Map();
 
 export function getLocalCatalog() {
   return Array.isArray(window.MOOD_MOVIES) ? window.MOOD_MOVIES : [];
+}
+
+export function getStreamableCatalog() {
+  return getLocalCatalog().filter((item) => isReleasedTitle(item));
 }
 
 export function findLocalByTmdb(type, tmdbId) {
@@ -25,11 +31,11 @@ export function isTmdbConfigured() {
 }
 
 export async function getTrendingTitles() {
-  return getLocalCatalog().filter((m) => m.trending);
+  return getStreamableCatalog().filter((m) => m.trending);
 }
 
 export async function getPopularTitles(type = "all") {
-  return getLocalCatalog().filter(
+  return getStreamableCatalog().filter(
     (m) => (m.popular || m.rating >= 7.8) && (type === "all" || m.type === type)
   );
 }
@@ -101,7 +107,7 @@ function normalizeSearch(text) {
 
 export async function searchTitles(query, typeFilter = "all") {
   const q = normalizeSearch(query);
-  return getLocalCatalog().filter((item) => {
+  return getStreamableCatalog().filter((item) => {
     if (typeFilter !== "all" && item.type !== typeFilter) return false;
     if (!q) return true;
     return (

@@ -11,6 +11,7 @@
  */
 import { navigate } from "./router.js";
 import { getSimilarTitles, explainSimilarity } from "./similarity.js";
+import { isReleasedTitle } from "./release.js";
 
 const MAX_MATCHES = 7;
 const MAX_RELATED = 4;
@@ -137,7 +138,8 @@ for (const [concept, words] of Object.entries(CONCEPTS)) {
 
 function buildIndex() {
   if (index) return index;
-  const movies = Array.isArray(window.MOOD_MOVIES) ? window.MOOD_MOVIES : [];
+  const movies = (Array.isArray(window.MOOD_MOVIES) ? window.MOOD_MOVIES : [])
+    .filter((item) => isReleasedTitle(item));
   genreLabels = [...new Set(movies.flatMap((item) => (item.genres || []).map(norm)))];
   index = movies.map((item) => {
     const title = norm(item.title);

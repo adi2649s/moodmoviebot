@@ -2,7 +2,19 @@
   "use strict";
 
   const byId = (id) => document.getElementById(id);
-  const movies = window.MOOD_MOVIES;
+  function isUpcomingTitle(movie) {
+    if (!movie) return false;
+    if (movie.comingSoon === true) return true;
+    if (movie.status && /^(upcoming|planned|in production|post production|rumored|announced)$/i.test(String(movie.status).trim())) return true;
+    if (movie.releaseDate) {
+      const released = Date.parse(movie.releaseDate);
+      if (Number.isFinite(released)) return released > Date.now();
+    }
+    const year = Number(movie.year);
+    return Number.isFinite(year) && year > new Date().getFullYear();
+  }
+  const movies = (Array.isArray(window.MOOD_MOVIES) ? window.MOOD_MOVIES : [])
+    .filter((movie) => !isUpcomingTitle(movie));
   const catalog = new Map(movies.map((movie) => [movie.id, movie]));
   const moodList = byId("mood-list");
   const moodButtons = Array.from(moodList.querySelectorAll("[data-mood]"));
@@ -58,9 +70,11 @@
     return new Set((Array.isArray(ids) ? ids : fallback).filter((id) => catalog.has(id)));
   }
 
+  const storedMood = stored("mood", "adventurous");
+  const storedTitle = stored("title", "dune-two");
   const state = {
-    mood: "adventurous",
-    title: "dune-two",
+    mood: moods.has(storedMood) ? storedMood : "adventurous",
+    title: catalog.has(storedTitle) ? storedTitle : "dune-two",
     filters: blankFilters(),
     favorites: readFavorites(),
     name: stored("name", "Movie lover").trim().slice(0, 32) || "Movie lover",
@@ -535,6 +549,8 @@
     state.title = movie?.id ?? "";
     state.expanded = false;
     if (movie && !movie.moods.includes(state.mood)) state.mood = movie.moods[0];
+    if (state.title) store("title", state.title);
+    store("mood", state.mood);
     byId("reel-all").setAttribute("aria-pressed", String(reelScope === "all"));
     byId("reel-mood").setAttribute("aria-pressed", String(reelScope === "mood"));
     byId("reel-mood").title = "Show " + state.mood + " picks";
@@ -1068,10 +1084,8 @@
   byId("home-link").addEventListener("click", (event) => {
     event.preventDefault();
     reelScope = "all";
-    state.mood = "adventurous";
-    state.filters = blankFilters();
     collapseMoods();
-    renderRecommendation("dune-two");
+    renderRecommendation(state.title);
     window.scrollTo({ top: 0, behavior: reducedMotion.matches ? "instant" : "smooth" });
   });
   byId("discover-nav").addEventListener("click", (event) => {
@@ -1166,6 +1180,6 @@
   enablePosterDepth();
   setTheme(stored("theme", "dark"), false);
   renderProfile();
-  renderRecommendation("dune-two", false);
+  renderRecommendation(state.title, false);
   startMoodRhythm();
 })();

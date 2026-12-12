@@ -1,10 +1,10 @@
 import { html, useState, useEffect, useMemo } from "../ui.js";
 import { navigate } from "../router.js";
-import { searchTitles, getLocalCatalog } from "../tmdb.js";
+import { searchTitles, getStreamableCatalog } from "../tmdb.js";
 import { isAnimeTitle } from "../catalogPlatforms.js";
 import { PosterCard } from "./PosterCard.js";
 
-const GENRE_FILTERS = ["All", "Anime", "Action", "Adventure", "Animation", "Comedy", "Crime", "Drama", "Fantasy", "Horror", "Romance", "Science Fiction", "Thriller"];
+const GENRE_FILTERS = ["All", "Anime", "Action", "Adventure", "Animation", "Comedy", "Crime", "Documentary", "Drama", "Family", "Fantasy", "History", "Horror", "Music", "Mystery", "Romance", "Science Fiction", "Thriller", "War"];
 
 export function SearchView({ initialQuery = "", initialType = "all", initialGenre = "All" }) {
   const [query, setQuery] = useState(initialQuery);
@@ -13,18 +13,30 @@ export function SearchView({ initialQuery = "", initialType = "all", initialGenr
   const [results, setResults] = useState([]);
   const [visibleCount, setVisibleCount] = useState(60);
   const [loading, setLoading] = useState(false);
-  const totalCount = getLocalCatalog().length;
+  const totalCount = getStreamableCatalog().length;
 
   useEffect(() => {
     setQuery(initialQuery);
     setTypeFilter(initialType || "all");
-    if (initialGenre && GENRE_FILTERS.includes(initialGenre)) {
-      setGenreFilter(initialGenre);
-    }
+    setGenreFilter(GENRE_FILTERS.includes(initialGenre) ? initialGenre : "All");
   }, [initialQuery, initialType, initialGenre]);
 
   useEffect(() => {
     setVisibleCount(60);
+  }, [query, typeFilter, genreFilter]);
+
+  useEffect(() => {
+    const params = new URLSearchParams();
+    if (query.trim()) params.set("q", query.trim());
+    if (typeFilter !== "all") params.set("type", typeFilter);
+    if (genreFilter !== "All") params.set("genre", genreFilter);
+    const nextSearch = params.toString();
+    const nextUrl = `/search${nextSearch ? `?${nextSearch}` : ""}`;
+    if (location.pathname !== "/search" || location.search !== (nextSearch ? `?${nextSearch}` : "")) {
+      history.replaceState(null, "", nextUrl);
+    }
+    const headerInput = document.getElementById("header-search-input");
+    if (headerInput) headerInput.value = query;
   }, [query, typeFilter, genreFilter]);
 
   useEffect(() => {
@@ -63,7 +75,7 @@ export function SearchView({ initialQuery = "", initialType = "all", initialGenr
           </a>
           <h1 class="section-title" id="search-page-title">Catalog</h1>
           <p class="server-panel-note">
-            ${totalCount} curated movies and series ready to stream instantly.
+            ${totalCount.toLocaleString("en-US")} curated movies and series in the catalog.
           </p>
         </div>
 

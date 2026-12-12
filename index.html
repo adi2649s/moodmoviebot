@@ -10,7 +10,7 @@
   <meta property="og:type" content="website">
   <meta name="twitter:card" content="summary_large_image">
   <title>MoodMovieBot · Discover & Stream</title>
-  <script src="js/boot.js?v=1"></script>
+  <script src="/js/boot.js?v=2"></script>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect x='3' y='14' width='34' height='22' rx='4' fill='%23e50914'/%3E%3Cpath d='M3 7 35 1l2 10-32 6z' fill='%23fe4956'/%3E%3Cpath d='m16 19 10 5-10 6z' fill='white'/%3E%3C/svg%3E">
   <style>
 /* OD-LAYOUT-PRIMITIVES v1 — structure only: display, flex/grid, overflow, wrapping, ratio, geometry.
@@ -75,16 +75,16 @@
 /* /OD-LAYOUT-PRIMITIVES v1 */
 
   </style>
-  <link rel="preload" as="font" type="font/ttf" href="assets/fonts/CourierPrime-Bold.ttf" crossorigin>
-  <link rel="preload" as="font" type="font/woff2" href="assets/fonts/PlayfairDisplay-BlackItalic.woff2" crossorigin>
+  <link rel="preload" as="font" type="font/ttf" href="/assets/fonts/CourierPrime-Bold.ttf" crossorigin>
+  <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/PlayfairDisplay-BlackItalic.woff2" crossorigin>
   <link rel="preconnect" href="https://www.youtube-nocookie.com" crossorigin>
   <link rel="preconnect" href="https://i.ytimg.com" crossorigin>
-  <link rel="stylesheet" href="styles.css?v=13">
-  <link rel="stylesheet" href="winter.css?v=13">
-  <link rel="stylesheet" href="player.css?v=13">
-  <link rel="stylesheet" href="search-suggest.css?v=1">
-  <link rel="stylesheet" href="chat.css?v=1">
-  <link rel="stylesheet" href="login.css?v=1">
+  <link rel="stylesheet" href="/styles.css?v=14">
+  <link rel="stylesheet" href="/winter.css?v=14">
+  <link rel="stylesheet" href="/player.css?v=14">
+  <link rel="stylesheet" href="/search-suggest.css?v=1">
+  <link rel="stylesheet" href="/chat.css?v=1">
+  <link rel="stylesheet" href="/login.css?v=1">
 </head>
 <body>
   <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -99,6 +99,7 @@
       <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M8.3 15.8a6.8 6.8 0 1 1 7.4 0c-.9.6-1.3 1.2-1.3 2.2H9.6c0-1-.4-1.6-1.3-2.2ZM10 21h4m-5-3h6"/></symbol>
       <symbol id="i-bolt" viewBox="0 0 24 24"><path d="m13.7 2.5-10 11.4h7.2l-.7 7.6 10.1-12.1H13Z"/></symbol>
       <symbol id="i-rain" viewBox="0 0 24 24"><path d="M5.5 15a4 4 0 0 1-1-7.8A6 6 0 0 1 16 6a4.5 4.5 0 1 1 2.5 8.9M8 16l-1 2.5m6-2.5-1 2.5m6-2.5-1 2.5"/></symbol>
+      <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
       <symbol id="i-filter" viewBox="0 0 24 24"><path d="M3 6h4m5 0h9M3 12h10m5 0h3M3 18h3m5 0h10"/><circle cx="9.5" cy="6" r="2.3"/><circle cx="15.5" cy="12" r="2.3"/><circle cx="8.5" cy="18" r="2.3"/></symbol>
       <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.7"/><path d="m16 16 4.7 4.7"/></symbol>
       <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.3 4.3L19 7.1"/></symbol>
@@ -138,7 +139,7 @@
         </svg>
         <span>MoodMovie<span class="brand-accent">Bot</span></span>
       </a>
-      <nav class="main-nav" aria-label="Main navigation">
+      <nav class="main-nav" id="main-nav" aria-label="Main navigation">
         <a class="nav-action discover-nav" id="discover-nav" aria-current="page" href="#discover"><svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-compass"></use></svg><span class="nav-label">Discover</span></a>
         <a class="nav-action" id="search-nav" href="/search"><svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-search"></use></svg><span class="nav-label">Catalog</span></a>
         <button type="button" class="nav-action" id="favorites-nav" aria-label="Favorites" aria-haspopup="dialog"><svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-heart"></use></svg><span class="nav-label">Favorites</span><span class="fav-count" id="favorite-count" hidden>0</span></button>
@@ -146,9 +147,10 @@
       <div class="header-tools">
         <form class="header-search" id="header-search-form" role="search">
           <svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-search"></use></svg>
-          <input type="search" id="header-search-input" placeholder="Search movies, shows, genres…" aria-label="Search movies and TV shows" autocomplete="off">
+          <input type="search" id="header-search-input" placeholder="Search titles…" aria-label="Search movies and TV shows" autocomplete="off">
         </form>
-        <button type="button" class="donate-header-btn" id="donate-open" aria-haspopup="dialog"><svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-coffee"></use></svg><span>Buy Me a Coffee</span></button>
+        <button type="button" class="nav-toggle" id="nav-toggle" aria-label="Open navigation menu" aria-expanded="false" aria-controls="main-nav"><svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-menu"></use></svg></button>
+        <button type="button" class="donate-header-btn" id="donate-open" aria-label="Buy Me a Coffee" aria-haspopup="dialog"><svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-coffee"></use></svg><span>Buy Me a Coffee</span></button>
         <button type="button" class="icon-button settings-btn" id="settings-open" aria-label="Streaming settings" title="Settings"><svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-settings"></use></svg></button>
         <button type="button" class="theme-switch" id="theme-switch" role="switch" aria-checked="true" aria-label="Dark mode" title="Switch color theme">
           <span class="theme-half theme-day"><svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-sun"></use></svg></span><span class="theme-half theme-night"><svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-moon"></use></svg></span>
@@ -159,7 +161,7 @@
   </header>
   <main id="discover">
     <section class="hero" aria-labelledby="welcome">
-      <div class="film-backdrop" data-film-scene aria-hidden="true"><img src="assets/film/dune-two-still.jpg" width="1280" height="720" alt="" fetchpriority="high"></div>
+      <div class="film-backdrop" data-film-scene aria-hidden="true"><img src="/assets/film/dune-two-still.jpg" width="1280" height="720" alt="" fetchpriority="high"></div>
       <div class="hero-trailer-layer" id="hero-trailer-layer" aria-hidden="true"></div>
       <div class="wrap hero-inner">
         <div class="hero-copy">
@@ -183,10 +185,10 @@
               <button type="button" id="reel-all" aria-pressed="true">All titles</button>
               <button type="button" id="reel-mood" aria-pressed="false">This mood</button>
             </div>
-            <span class="reel-count" id="reel-count" aria-label="Title 1">01 / 4082</span>
+            <span class="reel-count" id="reel-count" aria-label="Title 1">01 / —</span>
           </div>
           <div class="reel-stage" id="hero-exhibit" tabindex="0" role="group" aria-label="Browse posters with the left and right arrow keys. Press Enter for movie details.">
-            <img class="seed-cover" src="assets/film/dune-two-poster.jpg" alt="Dune: Part Two poster" width="500" height="750">
+            <img class="seed-cover" src="/assets/film/dune-two-poster.jpg" alt="Dune: Part Two poster" width="500" height="750">
           </div>
           <div class="reel-foot">
             <div class="reel-caption">
@@ -205,7 +207,7 @@
       <aside class="mood-panel" id="mood-panel" aria-labelledby="mood-title">
         <div class="section-bar"><h2 class="section-title" id="mood-title">Moods</h2></div>
         <button type="button" class="mobile-mood-toggle" id="mobile-mood" aria-label="Choose your mood, currently Adventurous" aria-expanded="false" aria-controls="mood-body">
-          <img id="mobile-mood-poster" src="assets/film/dune-two-poster.jpg" alt="" width="500" height="750">
+          <img id="mobile-mood-poster" src="/assets/film/dune-two-poster.jpg" alt="" width="500" height="750">
           <span class="mobile-caption">Choose your mood</span>
           <span class="chevron"><svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-chevron-down"></use></svg></span>
         </button>
@@ -213,31 +215,31 @@
           <p class="mood-touch-help">Tap a poster to see its mood. Tap again to choose.</p>
           <div class="mood-list" id="mood-list" role="group" aria-labelledby="mood-title">
             <button type="button" class="mood-option" data-mood="adventurous" data-first="dune-two" aria-labelledby="mood-adventurous" aria-describedby="desc-adventurous" aria-pressed="true">
-              <span class="mood-poster-slot" aria-hidden="true"><img class="mood-poster" src="assets/film/dune-two-poster.jpg" alt="" width="500" height="750"></span>
+              <span class="mood-poster-slot" aria-hidden="true"><img class="mood-poster" src="/assets/film/dune-two-poster.jpg" alt="" width="500" height="750"></span>
               <span class="mood-label"><span class="mood-name" id="mood-adventurous">Adventurous</span><span class="mood-description" id="desc-adventurous">Take me somewhere new</span></span>
             </button>
             <button type="button" class="mood-option" data-mood="happy" data-first="paddington-two" aria-labelledby="mood-happy" aria-describedby="desc-happy" aria-pressed="false">
-              <span class="mood-poster-slot" aria-hidden="true"><img class="mood-poster" src="assets/film/paddington-two-poster.webp" alt="" width="500" height="750"></span>
+              <span class="mood-poster-slot" aria-hidden="true"><img class="mood-poster" src="/assets/film/paddington-two-poster.webp" alt="" width="500" height="750"></span>
               <span class="mood-label"><span class="mood-name" id="mood-happy">Happy</span><span class="mood-description" id="desc-happy">Keep the good vibes going</span></span>
             </button>
             <button type="button" class="mood-option" data-mood="romantic" data-first="la-la-land" aria-labelledby="mood-romantic" aria-describedby="desc-romantic" aria-pressed="false">
-              <span class="mood-poster-slot" aria-hidden="true"><img class="mood-poster" src="assets/film/la-la-land-poster.webp" alt="" width="500" height="750"></span>
+              <span class="mood-poster-slot" aria-hidden="true"><img class="mood-poster" src="/assets/film/la-la-land-poster.webp" alt="" width="500" height="750"></span>
               <span class="mood-label"><span class="mood-name" id="mood-romantic">Romantic</span><span class="mood-description" id="desc-romantic">Fall for a love story</span></span>
             </button>
             <button type="button" class="mood-option" data-mood="relaxed" data-first="chef" aria-labelledby="mood-relaxed" aria-describedby="desc-relaxed" aria-pressed="false">
-              <span class="mood-poster-slot" aria-hidden="true"><img class="mood-poster" src="assets/film/ted-lasso-poster.webp" alt="" width="500" height="750"></span>
+              <span class="mood-poster-slot" aria-hidden="true"><img class="mood-poster" src="/assets/film/ted-lasso-poster.webp" alt="" width="500" height="750"></span>
               <span class="mood-label"><span class="mood-name" id="mood-relaxed">Relaxed</span><span class="mood-description" id="desc-relaxed">Unwind with an easy watch</span></span>
             </button>
             <button type="button" class="mood-option" data-mood="thoughtful" data-first="arrival" aria-labelledby="mood-thoughtful" aria-describedby="desc-thoughtful" aria-pressed="false">
-              <span class="mood-poster-slot" aria-hidden="true"><img class="mood-poster" src="assets/film/arrival-poster.webp" alt="" width="500" height="750"></span>
+              <span class="mood-poster-slot" aria-hidden="true"><img class="mood-poster" src="/assets/film/arrival-poster.webp" alt="" width="500" height="750"></span>
               <span class="mood-label"><span class="mood-name" id="mood-thoughtful">Thoughtful</span><span class="mood-description" id="desc-thoughtful">Give me food for thought</span></span>
             </button>
             <button type="button" class="mood-option" data-mood="thrilled" data-first="inception" aria-labelledby="mood-thrilled" aria-describedby="desc-thrilled" aria-pressed="false">
-              <span class="mood-poster-slot" aria-hidden="true"><img class="mood-poster" src="assets/film/stranger-things-poster.webp" alt="" width="500" height="750"></span>
+              <span class="mood-poster-slot" aria-hidden="true"><img class="mood-poster" src="/assets/film/stranger-things-poster.webp" alt="" width="500" height="750"></span>
               <span class="mood-label"><span class="mood-name" id="mood-thrilled">Thrilled</span><span class="mood-description" id="desc-thrilled">Keep me on the edge</span></span>
             </button>
             <button type="button" class="mood-option" data-mood="melancholy" data-first="past-lives" aria-labelledby="mood-melancholy" aria-describedby="desc-melancholy" aria-pressed="false">
-              <span class="mood-poster-slot" aria-hidden="true"><img class="mood-poster" src="assets/film/past-lives-poster.webp" alt="" width="500" height="750"></span>
+              <span class="mood-poster-slot" aria-hidden="true"><img class="mood-poster" src="/assets/film/past-lives-poster.webp" alt="" width="500" height="750"></span>
               <span class="mood-label"><span class="mood-name" id="mood-melancholy">Melancholy</span><span class="mood-description" id="desc-melancholy">Let me feel it all</span></span>
             </button>
           </div>
@@ -255,11 +257,11 @@
           <button type="button" class="filter-open" id="open-filters" aria-haspopup="dialog" aria-controls="filter-drawer"><svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-filter"></use></svg> Filters <span class="filter-count" id="filter-count" hidden></span></button>
         </div>
         <article class="feature" id="feature" aria-labelledby="film-title">
-          <div class="film-backdrop" data-film-scene aria-hidden="true"><img src="assets/film/dune-two-poster.jpg" width="500" height="750" alt="" loading="lazy"></div>
-          <div class="feature-case"><img class="feature-poster od-media" id="feature-poster" src="assets/film/dune-two-poster.jpg" alt="Dune: Part Two poster" width="500" height="750" fetchpriority="high"></div>
+          <div class="film-backdrop" data-film-scene aria-hidden="true"><img src="/assets/film/dune-two-poster.jpg" width="500" height="750" alt="" loading="lazy"></div>
+          <div class="feature-case"><img class="feature-poster od-media" id="feature-poster" src="/assets/film/dune-two-poster.jpg" alt="Dune: Part Two poster" width="500" height="750" fetchpriority="high"></div>
           <div class="feature-copy">
           <div class="feature-heading">
-            <div class="match-label" id="match-label"><img id="match-mood-poster" src="assets/film/dune-two-poster.jpg" alt="" width="500" height="750"><span id="match-mood-name">Adventurous pick</span></div>
+            <div class="match-label" id="match-label"><img id="match-mood-poster" src="/assets/film/dune-two-poster.jpg" alt="" width="500" height="750"><span id="match-mood-name">Adventurous pick</span></div>
             <h3 class="film-title" id="film-title">Dune: Part Two</h3>
             <div class="film-meta" id="film-meta"><span>2024</span><i class="meta-dot" aria-hidden="true"></i><span>2h 47m</span><i class="meta-dot" aria-hidden="true"></i><span class="certification">PG-13</span><i class="meta-dot before-rating" aria-hidden="true"></i><span class="rating" title="User rating" aria-label="8.1 out of 10"><span class="rating-stars" aria-hidden="true"><span class="rating-track"><svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-star"></use></svg><svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-star"></use></svg><svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-star"></use></svg><svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-star"></use></svg><svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-star"></use></svg></span><span class="rating-fill" style="--fraction:81%"><span class="rating-track"><svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-star"></use></svg><svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-star"></use></svg><svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-star"></use></svg><svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-star"></use></svg><svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-star"></use></svg></span></span></span><strong>8.1<span class="rating-total">/10</span></strong></span></div>
             <div class="genre-badges" id="feature-genres"><span class="genre-badge">Sci-Fi</span><span class="genre-badge">Adventure</span></div>
@@ -289,19 +291,19 @@
           </div>
           <div class="similar-grid" id="similar-grid">
             <button type="button" class="title-card" data-pick="interstellar" aria-label="Explore Interstellar, 2014">
-              <span class="tile-image"><img src="assets/film/interstellar-poster.webp" width="500" height="750" alt="" loading="lazy"></span>
+              <span class="tile-image"><img src="/assets/film/interstellar-poster.webp" width="500" height="750" alt="" loading="lazy"></span>
               <span class="tile-info"><span class="tile-name od-truncate">Interstellar</span><span class="tile-meta"><span>2014 · Movie</span><span class="tile-rating"><svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-star"></use></svg>8.5</span></span></span>
             </button>
             <button type="button" class="title-card" data-pick="blade-runner-2049" aria-label="Explore Blade Runner 2049, 2017">
-              <span class="tile-image"><img src="assets/film/blade-runner-2049-poster.webp" width="500" height="750" alt="" loading="lazy"></span>
+              <span class="tile-image"><img src="/assets/film/blade-runner-2049-poster.webp" width="500" height="750" alt="" loading="lazy"></span>
               <span class="tile-info"><span class="tile-name od-truncate">Blade Runner 2049</span><span class="tile-meta"><span>2017 · Movie</span><span class="tile-rating"><svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-star"></use></svg>8.0</span></span></span>
             </button>
             <button type="button" class="title-card" data-pick="the-martian" aria-label="Explore The Martian, 2015">
-              <span class="tile-image"><img src="assets/film/the-martian-poster.webp" width="500" height="750" alt="" loading="lazy"></span>
+              <span class="tile-image"><img src="/assets/film/the-martian-poster.webp" width="500" height="750" alt="" loading="lazy"></span>
               <span class="tile-info"><span class="tile-name od-truncate">The Martian</span><span class="tile-meta"><span>2015 · Movie</span><span class="tile-rating"><svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-star"></use></svg>8.0</span></span></span>
             </button>
             <button type="button" class="title-card" data-pick="arrival" aria-label="Explore Arrival, 2016">
-              <span class="tile-image"><img src="assets/film/arrival-poster.webp" width="500" height="750" alt="" loading="lazy"></span>
+              <span class="tile-image"><img src="/assets/film/arrival-poster.webp" width="500" height="750" alt="" loading="lazy"></span>
               <span class="tile-info"><span class="tile-name od-truncate">Arrival</span><span class="tile-meta"><span>2016 · Movie</span><span class="tile-rating"><svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-star"></use></svg>7.6</span></span></span>
             </button></div>
           <p class="about-note" id="no-similar" hidden>This is the only title that matches. Adjust your filters to see more.</p>
@@ -441,7 +443,7 @@
           <p class="about-copy">MoodMovieBot is built independently with curated recommendations, real-time mood discovery, and an AI Cinema Companion. If you enjoy using it, scan the QR code to buy me a coffee and help keep updates, hosting, and new features coming.</p>
         </div>
         <div class="about-qr-slot has-qr" aria-label="Donation QR code">
-          <img src="assets/donate-qr.jpg" alt="Scan QR Code to Support MoodMovieBot" width="180" height="180">
+          <img src="/assets/donate-qr.jpg" alt="Scan QR Code to Support MoodMovieBot" width="180" height="180">
         </div>
       </article>
     </div>
@@ -459,6 +461,6 @@
   </dialog>
   <div class="toast" role="status" aria-live="polite" id="toast" hidden></div>
   <p class="sr-only" aria-live="polite" id="result-announcement"></p>
-  <script type="module" src="js/main.js?v=10"></script>
+  <script type="module" src="/js/main.js?v=11"></script>
 </body>
 </html>

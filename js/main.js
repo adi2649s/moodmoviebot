@@ -33,6 +33,11 @@ function SpaShell() {
     if (snowBankWrap) snowBankWrap.hidden = !isHome;
     document.body.classList.toggle("is-subview", !isHome);
 
+    const headerSearchInput = document.getElementById("header-search-input");
+    if (headerSearchInput) {
+      headerSearchInput.value = route.view === "search" ? (route.query || "") : "";
+    }
+
     document.querySelectorAll(".nav-action").forEach((el) => el.removeAttribute("aria-current"));
     if (isHome) {
       document.getElementById("discover-nav")?.setAttribute("aria-current", "page");
@@ -263,6 +268,36 @@ function mountApp() {
       const q = headerSearchInput.value.trim();
       navigate(q ? `/search?q=${encodeURIComponent(q)}` : "/search");
     });
+  }
+
+  // Compact navigation drawer for laptop, tablet, and mobile widths.
+  const navToggle = document.getElementById("nav-toggle");
+  const mainNav = document.getElementById("main-nav");
+  if (navToggle && mainNav) {
+    const setNavOpen = (open) => {
+      mainNav.classList.toggle("is-open", open);
+      navToggle.setAttribute("aria-expanded", String(open));
+      navToggle.setAttribute("aria-label", open ? "Close navigation menu" : "Open navigation menu");
+    };
+    navToggle.addEventListener("click", (event) => {
+      event.stopPropagation();
+      setNavOpen(!mainNav.classList.contains("is-open"));
+    });
+    mainNav.addEventListener("click", (event) => {
+      if (event.target.closest("a, button")) setNavOpen(false);
+    });
+    document.addEventListener("click", (event) => {
+      if (!mainNav.classList.contains("is-open")) return;
+      if (mainNav.contains(event.target) || navToggle.contains(event.target)) return;
+      setNavOpen(false);
+    });
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && mainNav.classList.contains("is-open")) {
+        setNavOpen(false);
+        navToggle.focus();
+      }
+    });
+    subscribeRoute(() => setNavOpen(false));
   }
 
   // Search nav link -> /search

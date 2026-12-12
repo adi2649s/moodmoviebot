@@ -13,6 +13,8 @@
  * Used by the header search dropdown and by the title detail page.
  */
 
+import { isReleasedTitle } from "./release.js";
+
 const STOPWORDS = new Set(
   ("a an the and or but if then else of to in on at by for with from into over under about " +
     "after before between during through until up down out off as is are was were be been being am " +
@@ -168,7 +170,8 @@ for (const [concept, words] of Object.entries(CONCEPTS)) {
 
 function buildIndex() {
   if (index) return index;
-  const movies = Array.isArray(window.MOOD_MOVIES) ? window.MOOD_MOVIES : [];
+  const movies = (Array.isArray(window.MOOD_MOVIES) ? window.MOOD_MOVIES : [])
+    .filter((item) => isReleasedTitle(item));
 
   index = movies.map((item) => {
     const tokens = [];

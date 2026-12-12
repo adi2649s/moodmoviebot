@@ -99,8 +99,60 @@ export function resolveInitialProvider(requestedServer, type, tmdbId, requireSan
 }
 
 export function getContinueWatching() {
+  migrateLegacyKey("continueWatching", mergeContinueLists);
   const list = safeJsonGet("continueWatching", []);
-  return Array.isArray(list) ? list : [];
+  return normalizeContinueList(list);
+}
+
+function normalizeContinueList(list) {
+  if (!Array.isArray(list)) return [];
+  const seen = new Set();
+  return list
+    .filter((item) => item && item.tmdbId != null)
+    .map((item) => ({
+      ...item,
+      type: item.type === "tv" ? "tv" : "movie",
+      updatedAt: Number(item.updatedAt) || 0
+    }))
+    .sort((a, b) => b.updatedAt - a.updatedAt)
+    .filter((item) => {
+      const key = `${item.type}:${item.tmdbId}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    })
+    .slice(0, 16);
+}
+
+function mergeContinueLists(primary, legacy) {
+  return normalizeContinueList([
+    ...(Array.isArray(primary) ? primary : []),
+    ...(Array.isArray(legacy) ? legacy : [])
+  ]);
+}
+
+function migrateLegacyKey(key, merge) {
+  const scope = userScope();
+  if (!scope) return;
+  try {
+    const legacyKey = PREFIX + key;
+    const legacyRaw = localStorage.getItem(legacyKey);
+    if (legacyRaw === null) return;
+    const scopedKey = PREFIX + scope + key;
+    const scopedRaw = localStorage.getItem(scopedKey);
+    if (scopedRaw === null) {
+      localStorage.setItem(scopedKey, legacyRaw);
+    } else if (merge) {
+      let current = [];
+      let old = [];
+      try { current = JSON.parse(scopedRaw) || []; } catch { current = []; }
+      try { old = JSON.parse(legacyRaw) || []; } catch { old = []; }
+      localStorage.setItem(scopedKey, JSON.stringify(merge(current, old)));
+    }
+    localStorage.removeItem(legacyKey);
+  } catch {
+    // Ignore storage restrictions.
+  }
 }
 
 export function recordContinueWatching(entry) {
@@ -134,8 +186,24 @@ export function recordContinueWatching(entry) {
 }
 
 export function getWatchSignals() {
+  migrateLegacyKey("watchSignals", mergeWatchSignals);
   const list = safeJsonGet("watchSignals", []);
   return Array.isArray(list) ? list : [];
+}
+
+function mergeWatchSignals(primary, legacy) {
+  const merged = new Map();
+  for (const item of [...(Array.isArray(primary) ? primary : []), ...(Array.isArray(legacy) ? legacy : [])]) {
+    if (!item || item.tmdbId == null) continue;
+    const key = `${item.type === "tv" ? "tv" : "movie"}:${item.tmdbId}`;
+    const existing = merged.get(key);
+    if (!existing || (Number(item.updatedAt) || 0) >= (Number(existing.updatedAt) || 0)) {
+      merged.set(key, item);
+    }
+  }
+  return Array.from(merged.values())
+    .sort((a, b) => (Number(b.updatedAt) || 0) - (Number(a.updatedAt) || 0))
+    .slice(0, 36);
 }
 
 export function recordWatchSignal(entry) {

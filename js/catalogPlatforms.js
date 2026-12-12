@@ -1,4 +1,5 @@
 import { findLocalByTmdb } from "./tmdb.js";
+import { isReleasedTitle } from "./release.js";
 
 export const STREAMING_PLATFORMS = [
   {
@@ -139,7 +140,7 @@ export function getAnimeTitles() {
       const [type, tmdbId] = key.split(":");
       return findLocalByTmdb(type, tmdbId);
     })
-    .filter(Boolean);
+    .filter((item) => item && isReleasedTitle(item));
 }
 
 export function getTitlesForPlatform(platformId) {
@@ -149,5 +150,5 @@ export function getTitlesForPlatform(platformId) {
       const [type, tmdbId] = key.split(":");
       return findLocalByTmdb(type, tmdbId);
     })
-    .filter(Boolean);
+    .filter((item) => item && isReleasedTitle(item));
 }
