@@ -414,14 +414,17 @@ def _verify_google_id_token(credential: str) -> dict | None:
     hd = str(info.get("hd") or "").strip().lower()
     if not _is_google_user_allowed(email, hd):
         return None
+    google_sub = str(info.get("sub") or "").strip()
+    if not google_sub:
+        return None
     tok_nonce = str(info.get("nonce") or "").strip()
-    if tok_nonce and not _verify_gis_nonce(tok_nonce):
+    if not tok_nonce or not _verify_gis_nonce(tok_nonce):
         return None
     exp = int(info.get("exp", 0) or 0)
     if not _claim_one_time_token(credential, exp):
         return None
     return {
-        "sub": str(info.get("sub") or ""),
+        "sub": google_sub,
         "jti": str(info.get("jti") or ""),
         "exp": exp,
         "email": email,
@@ -695,6 +698,8 @@ class SpaHandler(SimpleHTTPRequestHandler):
                 self.send_header(name, self._csp_override)
             else:
                 self.send_header(name, value)
+        if _is_https_mode(self.headers):
+            self.send_header("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
         super().end_headers()
 
     def _client_ip(self) -> str:
@@ -706,9 +711,14 @@ class SpaHandler(SimpleHTTPRequestHandler):
             except ValueError:
                 is_proxy_hop = raw_ip in ("127.0.0.1", "::1")
             if is_proxy_hop:
-                xff = (self.headers.get("X-Forwarded-For") or "").split(",")[0].strip()
-                if xff:
-                    return xff[:64]
+                xff_parts = [p.strip() for p in (self.headers.get("X-Forwarded-For") or "").split(",") if p.strip()]
+                if xff_parts:
+                    candidate = xff_parts[-1]
+                    try:
+                        ipaddress.ip_address(candidate)
+                        return candidate[:64]
+                    except ValueError:
+                        pass
         return raw_ip
 
     def _session_cookie_header(self, value: str, max_age: int) -> str:
@@ -744,8 +754,9 @@ class SpaHandler(SimpleHTTPRequestHandler):
         if path not in handlers:
             self._send_json(404, {"error": "Not found"})
             return
-        if path in ("/api/providers/probe", "/api/chat", "/api/chat/feedback", "/api/recommendations"):
-            pass
+        if path in ("/api/providers/probe", "/api/chat", "/api/chat/feedback", "/api/recommendations") and not self._current_session():
+            self._send_json(401, {"error": "Sign in required"})
+            return
         if not self._require_csrf():
             return
         if (self.headers.get("Content-Type") or "").split(";")[0].strip().lower() != "application/json":
@@ -790,6 +801,9 @@ class SpaHandler(SimpleHTTPRequestHandler):
             return
         req_path = urllib.parse.urlparse(self.path).path
         if req_path == "/api/chat/status" and not head:
+            if not self._current_session():
+                self._send_json(401, {"error": "Sign in required"})
+                return
             self._handle_chat_status()
             return
         if req_path == "/api/auth/session" and not head:

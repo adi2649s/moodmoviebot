@@ -101,6 +101,15 @@ def _sheets_api_request(method: str, url: str, token: str, payload: dict | None 
         return json.loads(resp.read().decode("utf-8"))
 
 
+def _sanitize_sheet_cell(value: object, limit: int = 300) -> str:
+    """Prevent spreadsheet formula injection and strip ASCII control chars."""
+    text = "" if value is None else str(value)
+    cleaned = "".join(ch for ch in text if ch == "\t" or ord(ch) >= 0x20).strip()
+    if cleaned and cleaned[0] in ("=", "+", "-", "@", "\t", "\r"):
+        cleaned = "'" + cleaned
+    return cleaned[:limit]
+
+
 def append_login_to_google_sheet(
     *,
     env: dict[str, str],
@@ -123,18 +132,18 @@ def append_login_to_google_sheet(
     sa_file = env.get("GOOGLE_SERVICE_ACCOUNT_FILE", "").strip()
 
     row_values = [
-        login_id,
-        timestamp_utc,
-        local_time,
-        name,
-        email,
-        auth_method,
-        google_sub,
+        _sanitize_sheet_cell(login_id, 64),
+        _sanitize_sheet_cell(timestamp_utc, 64),
+        _sanitize_sheet_cell(local_time, 64),
+        _sanitize_sheet_cell(name, 160),
+        _sanitize_sheet_cell(email, 200),
+        _sanitize_sheet_cell(auth_method, 64),
+        _sanitize_sheet_cell(google_sub, 128),
         "Yes" if email_verified else "No",
         "Active",
-        client_ip,
-        user_agent[:180],
-        login_count,
+        _sanitize_sheet_cell(client_ip, 64),
+        _sanitize_sheet_cell(user_agent, 180),
+        int(login_count),
     ]
 
     with _SHEETS_LOCK:
@@ -144,7 +153,7 @@ def append_login_to_google_sheet(
                 encoded_range = urllib.parse.quote(f"{DEFAULT_SHEET_NAME}!A:L", safe="")
                 url = (
                     f"https://sheets.googleapis.com/v4/spreadsheets/{urllib.parse.quote(spreadsheet_id)}"
-                    f"/values/{encoded_range}:append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS"
+                    f"/values/{encoded_range}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS"
                 )
                 _sheets_api_request("POST", url, token, {"values": [row_values]})
                 return {"synced": True, "mode": "service_account", "spreadsheetId": spreadsheet_id}
