@@ -1,0 +1,72 @@
+name: Auto-Sync Released Movies & Shows
+
+on:
+  schedule:
+    # Runs automatically every day at 03:30 UTC (09:00 IST)
+    - cron: "30 3 * * *"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Sync scope: daily (recent years + top lists) or backfill (all genres + past decades)"
+        required: true
+        default: "daily"
+        type: choice
+        options:
+          - daily
+          - backfill
+      max_add:
+        description: "Maximum new verified titles to add in one run"
+        required: true
+        default: "150"
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  sync-catalog:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install Python dependencies
+        run: pip install -r requirements.txt
+
+      - name: Sync verified keyless movies, shows & anime + retrain AI index
+        run: |
+          python3 scripts/sync_catalog.py \
+            --mode "${{ inputs.mode || 'daily' }}" \
+            --max-add "${{ inputs.max_add || '150' }}" \
+            --retrain
+
+      - name: Verify JS and Python integrity
+        run: |
+          node --check catalog.js
+          python3 -m py_compile server.py ai/companion.py ai/recommender.py ai/train_chatbot.py
+
+      - name: Commit and push updated catalog to GitHub (triggers Render deploy)
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git diff --quiet -- catalog.js ai/chatbot_model.pkl ai/chatbot_model.sha256; then
+            echo "No new catalog updates to push."
+            exit 0
+          fi
+          git add catalog.js ai/chatbot_model.pkl ai/chatbot_model.sha256
+          git commit -m "Auto-sync newly released movies & shows into catalog"
+          git pull --rebase origin main
+          git push origin main
