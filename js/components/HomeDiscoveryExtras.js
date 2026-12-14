@@ -18,6 +18,29 @@ function readStoredFavorites() {
   }
 }
 
+function ProviderIcon({ id }) {
+  switch (id) {
+    case "netflix":
+      return html`<svg class="provider-pill-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h3.6l4.8 11.4V3H18v18h-3.4L9.6 9.4V21H6z" fill="currentColor"/></svg>`;
+    case "prime":
+      return html`<svg class="provider-pill-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 14.5c4.2 3 9.8 3 14 0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M16.5 13l3.2 1.2-1.1 3.1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><polygon points="9,6 16,10 9,14" fill="currentColor"/></svg>`;
+    case "disney":
+      return html`<svg class="provider-pill-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14.5c4.5-6 12-7.5 16-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M15 7v6M12 10h6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>`;
+    case "apple":
+      return html`<svg class="provider-pill-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15.4 6.2c.7-.9 1.2-2 1-3.2-1 .1-2.2.7-2.9 1.5-.6.7-1.1 1.9-1 3 1.1.1 2.2-.5 2.9-1.3zm2.8 6.4c0-2 1.6-3 1.7-3.1-1-1.4-2.4-1.6-2.9-1.6-1.2-.1-2.4.7-3 .7-.6 0-1.6-.7-2.6-.7-1.4 0-2.6.8-3.3 2-1.4 2.5-.4 6.1 1 8.1.7 1 1.5 2.1 2.5 2 1 0 1.4-.7 2.6-.7 1.2 0 1.5.7 2.6.7 1.1 0 1.8-1 2.4-2 .8-1.1 1.1-2.2 1.1-2.3-.1 0-2.1-.8-2.1-3z" fill="currentColor"/></svg>`;
+    case "hulu":
+      return html`<svg class="provider-pill-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 4v16M6.5 12.2c1.2-1.6 3-2.2 4.8-2.2 2.5 0 4.2 1.6 4.2 4.3V20" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+    case "max":
+      return html`<svg class="provider-pill-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>`;
+    case "paramount":
+      return html`<svg class="provider-pill-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18l5.5-9.5L13 14l2.5-4L20 18z" fill="currentColor"/><circle cx="12" cy="4.5" r="1.3" fill="currentColor"/><circle cx="7.5" cy="6.2" r="1.1" fill="currentColor"/><circle cx="16.5" cy="6.2" r="1.1" fill="currentColor"/></svg>`;
+    case "crunchyroll":
+      return html`<svg class="provider-pill-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2.3"/><circle cx="13.5" cy="11.5" r="3.2" fill="currentColor"/></svg>`;
+    default:
+      return html`<span class="provider-pill-dot" aria-hidden="true"></span>`;
+  }
+}
+
 export function HomeDiscoveryExtras() {
   const [continueList, setContinueList] = useState(() => getContinueWatching());
   const [aiRecs, setAiRecs] = useState({ ready: false, tasteSummary: "", items: [] });
@@ -200,12 +223,13 @@ export function HomeDiscoveryExtras() {
               type="button"
               role="tab"
               aria-selected=${String(activePlatformId === p.id)}
-              class=${"provider-pill" + (activePlatformId === p.id ? " is-active" : "")}
+              aria-label=${p.name}
+              title=${p.name}
+              class=${"provider-pill is-icon-only" + (activePlatformId === p.id ? " is-active" : "")}
               style=${`--prov-color: ${p.color}`}
               onClick=${() => setActivePlatformId(p.id)}
             >
-              <span class="provider-pill-dot" aria-hidden="true"></span>
-              <span>${p.name}</span>
+              <${ProviderIcon} id=${p.id} />
             </button>
           `)}
         </div>

@@ -1,4 +1,4 @@
-import { findLocalByTmdb } from "./tmdb.js";
+import { findLocalByTmdb, getStreamableCatalog } from "./tmdb.js";
 import { isReleasedTitle } from "./release.js";
 
 export const STREAMING_PLATFORMS = [
@@ -143,12 +143,44 @@ export function getAnimeTitles() {
     .filter((item) => item && isReleasedTitle(item));
 }
 
+const PLATFORM_GENRE_AFFINITY = {
+  netflix: ["Thriller", "Crime", "Drama", "Mystery"],
+  prime: ["Action", "Thriller", "Adventure", "Drama"],
+  disney: ["Animation", "Family", "Adventure", "Fantasy"],
+  apple: ["Science Fiction", "Sci-Fi", "Drama", "Mystery"],
+  hulu: ["Comedy", "Drama", "Crime", "Mystery"],
+  max: ["Drama", "Crime", "Fantasy", "Science Fiction"],
+  paramount: ["Action", "Adventure", "Crime", "Science Fiction"],
+  crunchyroll: ["Animation", "Action", "Fantasy", "Adventure"]
+};
+
 export function getTitlesForPlatform(platformId) {
   const platform = STREAMING_PLATFORMS.find((p) => p.id === platformId) || STREAMING_PLATFORMS[0];
-  return platform.keys
+  const curated = platform.keys
     .map((key) => {
       const [type, tmdbId] = key.split(":");
       return findLocalByTmdb(type, tmdbId);
     })
     .filter((item) => item && isReleasedTitle(item));
+
+  const targetCount = 48;
+  if (curated.length >= targetCount) return curated;
+
+  const seen = new Set(curated.map((it) => `${it.type}:${it.tmdbId}`));
+  const preferred = new Set(PLATFORM_GENRE_AFFINITY[platform.id] || []);
+  const extras = getStreamableCatalog()
+    .filter((item) => {
+      if (!item.poster || (item.rating || 0) < 7.0) return false;
+      const key = `${item.type}:${item.tmdbId}`;
+      if (seen.has(key)) return false;
+      const genres = item.genres || [];
+      return genres.some((g) => preferred.has(g));
+    })
+    .sort((a, b) => (b.popular ? 1 : 0) - (a.popular ? 1 : 0) || (b.rating || 0) - (a.rating || 0));
+
+  for (const item of extras) {
+    curated.push(item);
+    if (curated.length >= targetCount) break;
+  }
+  return curated;
 }

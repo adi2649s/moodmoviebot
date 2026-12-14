@@ -70,7 +70,8 @@ export function TrendingRankCard({ item, rank }) {
               alt=${`${item.title} poster`}
               width="500"
               height="750"
-              loading=${rankNum <= 4 ? "eager" : "lazy"}
+              loading=${rankNum <= 6 ? "eager" : "lazy"}
+              fetchpriority=${rankNum <= 3 ? "high" : "auto"}
               decoding="async"
               referrerPolicy="no-referrer"
               onError=${(e) => {

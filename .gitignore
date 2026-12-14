@@ -7,6 +7,9 @@
 data/
 ai/feedback_pending.jsonl
 
+# Large derived training data (rebuild locally as needed)
+ai/imdb_opinions.jsonl
+
 # Python & OS artifacts
 __pycache__/
 *.py[cod]

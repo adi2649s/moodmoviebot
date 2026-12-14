@@ -192,7 +192,14 @@ function AuthGate() {
     return () => window.removeEventListener("moodmovie:auth-updated", onAuthChanged);
   }, []);
 
-  const showLogin = cfg.hasAuthApi && (!auth.authenticated || route.view === "login");
+  const showLogin = cfg.hasAuthApi && route.view === "login" && !auth.authenticated;
+
+  useEffect(() => {
+    const signInBtn = document.getElementById("profile-signin");
+    const logoutBtn = document.getElementById("profile-logout");
+    if (signInBtn) signInBtn.hidden = Boolean(auth.authenticated);
+    if (logoutBtn) logoutBtn.hidden = !auth.authenticated;
+  }, [auth.authenticated]);
 
   useEffect(() => {
     const loginRoot = document.getElementById("login-root");
@@ -201,13 +208,6 @@ function AuthGate() {
 
     if (showLogin) {
       document.title = "MoodMovieBot · Sign in with Google";
-      if (route.view !== "login") {
-        const currentPath = location.pathname + location.search;
-        if (currentPath && !currentPath.startsWith("/login")) {
-          setPendingPath(currentPath);
-        }
-        navigate("/login", { replace: true, scroll: false });
-      }
     } else {
       ensureDashboardBooted();
       if (auth.authenticated && route.view === "login") {
@@ -395,9 +395,17 @@ function mountApp() {
     }
   });
 
-  // Profile Sign out
+  // Profile Sign in / Sign out
   const profileDialog = document.getElementById("profile-dialog");
+  const signInBtn = document.getElementById("profile-signin");
   const logoutBtn = document.getElementById("profile-logout");
+
+  if (signInBtn) {
+    signInBtn.addEventListener("click", () => {
+      if (profileDialog?.open) profileDialog.close();
+      navigate("/login");
+    });
+  }
 
   if (logoutBtn) {
     logoutBtn.addEventListener("click", async () => {

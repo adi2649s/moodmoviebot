@@ -446,11 +446,11 @@ SECURITY_HEADERS = {
     "Content-Security-Policy": (
         "default-src 'self'; "
         "script-src 'self' https://accounts.google.com/gsi/client; "
-        "style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; "
+        "style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style https://fonts.googleapis.com; "
         "img-src 'self' data: https://image.tmdb.org https://images.metahub.space https://live.metahub.space https://m.media-amazon.com https://static.tvmaze.com https://s4.anilist.co https://upload.wikimedia.org https://thumb.wikimedia.org https://*.wikimedia.org https://*.googleusercontent.com; "
         "frame-src https://www.youtube-nocookie.com https://accounts.google.com https:; "
         "connect-src 'self' https://accounts.google.com https://en.wikipedia.org https://api.tvmaze.com; "
-        "font-src 'self'; "
+        "font-src 'self' https://fonts.gstatic.com; "
         "frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'"
     ),
     "X-Frame-Options": "DENY",
@@ -744,9 +744,8 @@ class SpaHandler(SimpleHTTPRequestHandler):
         if path not in handlers:
             self._send_json(404, {"error": "Not found"})
             return
-        if path in ("/api/providers/probe", "/api/chat", "/api/chat/feedback", "/api/recommendations") and not self._current_session():
-            self._send_json(401, {"error": "Sign in required"})
-            return
+        if path in ("/api/providers/probe", "/api/chat", "/api/chat/feedback", "/api/recommendations"):
+            pass
         if not self._require_csrf():
             return
         if (self.headers.get("Content-Type") or "").split(";")[0].strip().lower() != "application/json":
@@ -783,11 +782,6 @@ class SpaHandler(SimpleHTTPRequestHandler):
         return parts[0] in ("js", "assets")
 
     def _requires_auth_file(self, req_path: str) -> bool:
-        clean = req_path.lstrip("/")
-        if clean == "catalog.js":
-            return True
-        if clean.startswith("assets/film/") and clean != "assets/film/dune-two-still.jpg":
-            return True
         return False
 
     def _serve_get(self, head: bool):
@@ -796,9 +790,6 @@ class SpaHandler(SimpleHTTPRequestHandler):
             return
         req_path = urllib.parse.urlparse(self.path).path
         if req_path == "/api/chat/status" and not head:
-            if not self._current_session():
-                self._send_json(401, {"error": "Sign in required"})
-                return
             self._handle_chat_status()
             return
         if req_path == "/api/auth/session" and not head:

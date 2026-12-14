@@ -1,4 +1,5 @@
 import { html, useState, useEffect, useRef } from "../ui.js";
+import { navigate } from "../router.js";
 
 const AUTH_ERROR_MESSAGES = {
   oauth_not_configured:
@@ -161,6 +162,15 @@ export function LoginView({ googleClientId, gisNonce, csrfToken, onSuccess }) {
                 : null}
             `
           : html`<div class="login-error" role="alert">${AUTH_ERROR_MESSAGES.oauth_not_configured}</div>`}
+
+        <button
+          type="button"
+          class="tone-button"
+          style="width:100%;"
+          onClick=${() => navigate("/", { replace: true })}
+        >
+          Continue without signing in
+        </button>
 
         <div class="security-pill-row">
           <span>Google Identity</span>

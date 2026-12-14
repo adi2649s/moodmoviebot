@@ -31,7 +31,21 @@ export function isTmdbConfigured() {
 }
 
 export async function getTrendingTitles() {
-  return getStreamableCatalog().filter((m) => m.trending);
+  const seen = new Set();
+  const candidates = getStreamableCatalog().filter((m) => {
+    if (!m.trending || !m.poster) return false;
+    const key = `${m.type}:${m.tmdbId}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+  // Keep the curated catalog order while prioritizing high-rated titles with posters
+  return candidates.sort((a, b) => {
+    const aTier = (a.popular ? 2 : 0) + ((a.rating || 0) >= 7.5 ? 1 : 0);
+    const bTier = (b.popular ? 2 : 0) + ((b.rating || 0) >= 7.5 ? 1 : 0);
+    if (bTier !== aTier) return bTier - aTier;
+    return 0;
+  });
 }
 
 export async function getPopularTitles(type = "all") {

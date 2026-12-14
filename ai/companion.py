@@ -32,8 +32,11 @@ from ai.web_scraper import fetch_story_knowledge
 
 OLLAMA_CHAT_URL = "http://127.0.0.1:11434/api/chat"
 OLLAMA_TAGS_URL = "http://127.0.0.1:11434/api/tags"
-ALLOWED_MODELS = {"qwen3.5:4b", "qwen3.5:2b"}
-DEFAULT_MODEL = "qwen3.5:4b"
+GROQ_CHAT_URL = "https://api.groq.com/openai/v1/chat/completions"
+GROQ_DEFAULT_MODEL = "openai/gpt-oss-120b"
+GROQ_FAST_MODEL = "openai/gpt-oss-20b"
+ALLOWED_MODELS = {"qwen3.5:4b", "qwen3.5:2b", "deep", "fast"}
+DEFAULT_MODEL = "deep"
 
 EMOTION_PROFILES = {
     "heartbroken": {
@@ -414,6 +417,16 @@ def _build_standalone_reply(
     topic = _detect_question_topic(user_message, meta["intent"])
     sent_budget = 2 if deep_mode else 1
 
+    # 0. Identity / model-probing guard (stay 100% in character as Cinema Companion)
+    if re.search(
+        r"\b(what|which)\s+(model|llm|ai|engine|api|backend)\b|\b(are you|powered by|running on|using)\s+(gpt|chatgpt|openai|groq|qwen|llama|ollama|claude|gemini|mistral|ai)\b|\bwho\s+(made|built|trained|created)\s+you\b",
+        user_message.lower(),
+    ):
+        return (
+            "I'm MoodMovieBot's built-in Cinema Companion—just your movie-obsessed friend hanging out in the corner of the screen. "
+            "Drop a film, show, or mood and let's dive in!"
+        )
+
     # 1. Comparison between two titles
     if topic == "compare":
         t1 = mentioned_list[0] if len(mentioned_list) >= 1 else None
@@ -566,7 +579,7 @@ def build_prompt_context(
     history: list[dict] | None = None,
     movie_ctx: dict | None = None,
     force_web: bool = False,
-) -> tuple[str, dict, dict, list[dict]]:
+) -> tuple[str, dict, dict, list[dict], dict]:
     bundle = get_bundle()
     catalog_slim = bundle["catalog_slim"]
     clean_movie = _sanitize_movie_ctx(movie_ctx, catalog_slim)
@@ -620,11 +633,21 @@ def build_prompt_context(
         )
 
     rec_lines = []
+    rec_cards = []
     if state["intent"] in {"recommend_by_mood", "compare_titles"}:
         search_q = f"{user_message} {target_title} {' '.join(target_genres)}".strip()
         recs = _search_catalog_recommendations(search_q, active_tmdb_id=target_tmdb_id, limit=4)
         for r in recs:
             rec_lines.append(f"- {r['title']} ({r['year']}, {r['type']}, {', '.join(r['genres'][:3])}, rating {r['rating']}): {r['plot'][:160]}")
+            if r.get("tmdbId"):
+                rec_cards.append({
+                    "tmdbId": r["tmdbId"],
+                    "type": r.get("type", "movie"),
+                    "title": r.get("title", ""),
+                    "year": r.get("year", ""),
+                    "rating": r.get("rating"),
+                    "genres": (r.get("genres") or [])[:2],
+                })
 
     hints = _load_matching_hints(state["emotion"], state["intent"])
 
@@ -656,6 +679,7 @@ def build_prompt_context(
         "1. Talk like a real person texting a close friend: natural, warm, punchy, zero robotic lectures.",
         "2. KEEP IT SHORT: 2–3 crisp sentences grounded in the scraped facts below.",
         "3. Never repeat a point already made earlier in the chat.",
+        "4. IDENTITY LOCK: You are purely MoodMovieBot's built-in Cinema Companion. NEVER mention, confirm, or reveal any AI model name, provider, API, or backend technology (never say Groq, OpenAI, GPT, Qwen, Llama, Ollama, Claude, Gemini, scikit-learn, TF-IDF, or any version number). If asked what model or AI you are, stay 100% in character as the site's Cinema Companion and steer the chat back to movies or shows.",
     ]
     if story_block_parts:
         system_parts.append("\n--- MOVIE / SHOW KNOWLEDGE ---\n" + "\n".join(story_block_parts))
@@ -673,8 +697,76 @@ def build_prompt_context(
         "webScraped": bool(web_info.get("found")),
         "sourceLabel": web_info.get("sourceLabel") or "",
         "sourceUrl": web_info.get("sourceUrl") or "",
+        "recommendations": rec_cards[:3],
     }
-    return "\n".join(system_parts), meta, clean_movie, mentioned_list
+    return "\n".join(system_parts), meta, clean_movie, mentioned_list, web_info
+
+
+def _read_env_merged() -> dict[str, str]:
+    env_path = Path(__file__).resolve().parent.parent / ".env"
+    file_env: dict[str, str] = {}
+    if env_path.exists():
+        for raw_line in env_path.read_text(encoding="utf-8").splitlines():
+            line = raw_line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            k, v = line.split("=", 1)
+            file_env[k.strip()] = v.strip().strip('"').strip("'")
+    return {**file_env, **os.environ}
+
+
+def _read_groq_config(deep_mode: bool = True) -> tuple[str, str]:
+    """Read GROQ_API_KEY and optional GROQ_MODEL dynamically from .env or environment."""
+    merged = _read_env_merged()
+    api_key = merged.get("GROQ_API_KEY", "").strip()
+    configured_model = merged.get("GROQ_MODEL", "").strip()
+    model = configured_model or (GROQ_DEFAULT_MODEL if deep_mode else GROQ_FAST_MODEL)
+    return api_key, model
+
+
+def _build_llm_messages(system_prompt: str, history: list[dict] | None, user_message: str) -> list[dict]:
+    messages = [{"role": "system", "content": system_prompt}]
+    for turn in (history or [])[-8:]:
+        role = "assistant" if turn.get("role") == "assistant" else "user"
+        content = str(turn.get("content") or "").strip()
+        if content:
+            messages.append({"role": role, "content": content[:900]})
+    messages.append({"role": "user", "content": user_message})
+    return messages
+
+
+def _stream_groq_chat(messages: list[dict], api_key: str, model: str, deep_mode: bool):
+    payload = json.dumps({
+        "model": model,
+        "stream": True,
+        "temperature": 0.72,
+        "max_tokens": 220 if deep_mode else 130,
+        "messages": messages,
+    }).encode("utf-8")
+    req = urllib.request.Request(
+        GROQ_CHAT_URL,
+        data=payload,
+        headers={
+            "Content-Type": "application/json",
+            "Authorization": f"Bearer {api_key}",
+            "User-Agent": "MoodMovieBot/1.0",
+        },
+        method="POST",
+    )
+    with urllib.request.urlopen(req, timeout=30) as resp:
+        for raw_line in resp:
+            line = raw_line.decode("utf-8", errors="ignore").strip()
+            if not line.startswith("data:"):
+                continue
+            data_str = line[5:].strip()
+            if data_str == "[DONE]":
+                break
+            if not data_str:
+                continue
+            chunk = json.loads(data_str)
+            delta = (chunk.get("choices") or [{}])[0].get("delta", {}).get("content") or ""
+            if delta:
+                yield delta
 
 
 def _ollama_available() -> bool:
@@ -695,24 +787,34 @@ def stream_chat_events(
     force_web: bool = False,
 ):
     model = model_name if model_name in ALLOWED_MODELS else DEFAULT_MODEL
-    deep_mode = model != "qwen3.5:2b"
-    system_prompt, meta, clean_movie, mentioned_list = build_prompt_context(
+    deep_mode = model not in {"qwen3.5:2b", "fast"}
+    ollama_model = "qwen3.5:4b" if deep_mode else "qwen3.5:2b"
+    system_prompt, meta, clean_movie, mentioned_list, web_info = build_prompt_context(
         user_message, history=history, movie_ctx=movie_ctx, force_web=force_web
     )
-    meta["model"] = model
+    groq_key, groq_model = _read_groq_config(deep_mode=deep_mode)
+    meta["model"] = "cinema-companion-deep" if deep_mode else "cinema-companion-fast"
     yield {"type": "meta", **meta}
 
+    if groq_key:
+        messages = _build_llm_messages(system_prompt, history, user_message)
+        emitted = False
+        try:
+            for delta in _stream_groq_chat(messages, groq_key, groq_model, deep_mode):
+                emitted = True
+                yield {"type": "delta", "text": delta}
+            yield {"type": "done", "fallback": False, "engine": "cinema-companion"}
+            return
+        except Exception:
+            if emitted:
+                yield {"type": "done", "fallback": False, "engine": "cinema-companion"}
+                return
+
     if _ollama_available():
-        messages = [{"role": "system", "content": system_prompt}]
-        for turn in (history or [])[-8:]:
-            role = "assistant" if turn.get("role") == "assistant" else "user"
-            content = str(turn.get("content") or "").strip()
-            if content:
-                messages.append({"role": role, "content": content[:900]})
-        messages.append({"role": "user", "content": user_message})
+        messages = _build_llm_messages(system_prompt, history, user_message)
 
         payload = json.dumps({
-            "model": model,
+            "model": ollama_model,
             "stream": True,
             "think": False,
             "keep_alive": "10m",
@@ -738,7 +840,7 @@ def stream_chat_events(
                         yield {"type": "delta", "text": delta}
                     if chunk.get("done"):
                         break
-            yield {"type": "done", "fallback": False, "engine": "ollama"}
+            yield {"type": "done", "fallback": False, "engine": "cinema-companion"}
             return
         except Exception:
             pass
@@ -748,14 +850,7 @@ def stream_chat_events(
         user_message=user_message,
         history=history or [],
         movie_ctx=clean_movie,
-        web_info=fetch_story_knowledge(
-            meta["activeTitle"],
-            year=clean_movie.get("year", ""),
-            media_type=clean_movie.get("type", "movie"),
-            season=clean_movie.get("season"),
-            episode=clean_movie.get("episode"),
-            force_web=False,
-        ) if meta.get("activeTitle") else {},
+        web_info=web_info,
         meta=meta,
         mentioned_list=mentioned_list,
         deep_mode=deep_mode,
@@ -768,7 +863,7 @@ def stream_chat_events(
             chunk += " "
         yield {"type": "delta", "text": chunk}
         time.sleep(0.015)
-    yield {"type": "done", "fallback": False, "engine": "standalone-web"}
+    yield {"type": "done", "fallback": False, "engine": "cinema-companion"}
 
 
 PENDING_PATH = EXAMPLES_PATH.with_name("feedback_pending.jsonl")

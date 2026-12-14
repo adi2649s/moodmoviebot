@@ -19,7 +19,7 @@
   font-style: italic; font-weight: 900; font-display: swap;
 }
 :root {
-  --typewriter: "Courier Prime", "Courier New", monospace;
+  --typewriter: "Silkscreen", "VT323", monospace;
   --editorial-display: "Playfair Display", "Didot", "Bodoni MT", "Baskerville", Georgia, serif;
   --winter-ink: #f5f6f7;
   --reel-glass: rgb(18 22 29 / 77%);
@@ -68,7 +68,7 @@
 .browse-titles {
   display: inline-flex; align-items: center; justify-content: center; gap: var(--s2);
   min-height: 46px; padding: 10px var(--s4); border-radius: var(--radius-pill);
-  font-size: 15px; font-weight: 650; line-height: 1.2;
+  font-family: "Silkscreen", "VT323", monospace; font-size: 13px; font-weight: 400; letter-spacing: 0.02em; line-height: 1.25;
   background: var(--paper); color: #222026; border: 1px solid #fff;
 }
 .browse-titles .od-icon { color: #b7152b; }

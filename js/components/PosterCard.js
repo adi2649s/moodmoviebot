@@ -74,7 +74,7 @@ export function PosterCard({ item, sublabel = "", compact = false }) {
             alt=${`${item.title} poster`}
             width="500"
             height="750"
-            loading="lazy"
+            loading=${compact ? "lazy" : "eager"}
             decoding="async"
             referrerPolicy="no-referrer"
             onError=${(e) => {
