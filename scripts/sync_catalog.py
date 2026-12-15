@@ -335,6 +335,212 @@ def hydrate_candidate(
     return entry
 
 
+def _norm_title(val: object) -> str:
+    return re.sub(r"[^a-z0-9]+", "", str(val or "").lower())
+
+
+def load_catalog() -> tuple[str, list[dict]]:
+    raw = CATALOG_PATH.read_text(encoding="utf-8")
+    prefix = "window.MOOD_MOVIES = "
+    if not raw.startswith(prefix):
+        raise RuntimeError("Unexpected catalog.js header format")
+    tail = ";\n" if raw.endswith(";\n") else (";" if raw.endswith(";") else "")
+    return prefix, json.loads(raw[len(prefix):len(raw) - len(tail)])
+
+
+def save_catalog(prefix: str, items: list[dict]) -> None:
+    tmp_path = CATALOG_PATH.with_suffix(".tmp.js")
+    tmp_path.write_text(prefix + json.dumps(items, ensure_ascii=False) + ";\n", encoding="utf-8")
+    tmp_path.replace(CATALOG_PATH)
+    subprocess.run(["node", "--check", str(CATALOG_PATH)], check=True)
+
+
+def _entry_quality_score(item: dict) -> tuple:
+    poster = str(item.get("poster") or "")
+    has_local_asset = 1 if poster.startswith("assets/") else 0
+    has_rank = 1 if isinstance(item.get("trendingRank"), int) else 0
+    has_imdb = 1 if item.get("imdbId") else 0
+    is_pop = 1 if item.get("popular") else 0
+    is_tr = 1 if item.get("trending") else 0
+    has_seasons = len(item.get("seasons") or [])
+    rating = float(item.get("rating") or 0.0)
+    return (has_local_asset, has_rank, is_tr, is_pop, has_imdb, has_seasons, rating)
+
+
+def deduplicate_catalog(items: list[dict]) -> tuple[list[dict], int]:
+    """Remove duplicate titles matching (type, tmdbId), (type, imdbId), or (type, normalized title, year)."""
+    # First select highest-quality winner per (type, tmdbId) and (type, norm_title, year)
+    best_by_ty: dict[tuple[str, str, str], int] = {}
+    best_by_tmdb: dict[tuple[str, str], int] = {}
+    dropped_indices: set[int] = set()
+
+    for idx, item in enumerate(items):
+        mtype = str(item.get("type") or "movie")
+        tmdb_key = (mtype, str(item.get("tmdbId") or ""))
+        ty_key = (mtype, _norm_title(item.get("title")), str(item.get("year") or ""))
+
+        score = _entry_quality_score(item)
+        if tmdb_key[1] and tmdb_key in best_by_tmdb:
+            prev_idx = best_by_tmdb[tmdb_key]
+            if score > _entry_quality_score(items[prev_idx]):
+                dropped_indices.add(prev_idx)
+                best_by_tmdb[tmdb_key] = idx
+            else:
+                dropped_indices.add(idx)
+                continue
+        elif tmdb_key[1]:
+            best_by_tmdb[tmdb_key] = idx
+
+        if ty_key[1] and ty_key[2] and ty_key in best_by_ty:
+            prev_idx = best_by_ty[ty_key]
+            if prev_idx != idx:
+                if score > _entry_quality_score(items[prev_idx]):
+                    dropped_indices.add(prev_idx)
+                    best_by_ty[ty_key] = idx
+                else:
+                    dropped_indices.add(idx)
+        elif ty_key[1] and ty_key[2]:
+            best_by_ty[ty_key] = idx
+
+    cleaned = [item for idx, item in enumerate(items) if idx not in dropped_indices]
+    return cleaned, len(dropped_indices)
+
+
+class CatalogIndex:
+    """Tracks every movie/show in catalog.js to block duplicate uploads before write."""
+
+    def __init__(self, items: list[dict]):
+        self.tmdb_keys: dict[tuple[str, str], dict] = {}
+        self.imdb_keys: dict[tuple[str, str], dict] = {}
+        self.title_year_keys: dict[tuple[str, str, int], dict] = {}
+        self.ids: set[str] = set()
+        for item in items:
+            self.register(item)
+
+    def register(self, item: dict) -> None:
+        mtype = str(item.get("type") or "movie")
+        self.ids.add(str(item.get("id") or ""))
+        if item.get("tmdbId"):
+            self.tmdb_keys[(mtype, str(item["tmdbId"]))] = item
+        if item.get("imdbId"):
+            self.imdb_keys[(mtype, str(item["imdbId"]))] = item
+        nt = _norm_title(item.get("title"))
+        yr = item.get("year")
+        if nt and yr:
+            try:
+                self.title_year_keys[(mtype, nt, int(yr))] = item
+            except (TypeError, ValueError):
+                pass
+
+    def find_existing(
+        self,
+        *,
+        mtype: str,
+        tmdb_id: int | str = "",
+        imdb_id: str = "",
+        title: str = "",
+        year: int | str = "",
+    ) -> dict | None:
+        if tmdb_id and (mtype, str(tmdb_id)) in self.tmdb_keys:
+            return self.tmdb_keys[(mtype, str(tmdb_id))]
+        if imdb_id and (mtype, str(imdb_id)) in self.imdb_keys:
+            return self.imdb_keys[(mtype, str(imdb_id))]
+        nt = _norm_title(title)
+        if nt and year:
+            try:
+                y = int(year)
+            except (TypeError, ValueError):
+                return None
+            for delta in (0, -1, 1):
+                match = self.title_year_keys.get((mtype, nt, y + delta))
+                if match is not None:
+                    return match
+        return None
+
+
+def verify_catalog_integrity(items: list[dict]) -> None:
+    """Fail-safe guard before saving: reject duplicate (type, tmdbId) or (type, normTitle, year)."""
+    seen_tmdb: set[tuple[str, str]] = set()
+    seen_ty: set[tuple[str, str, str]] = set()
+    for item in items:
+        mtype = str(item.get("type") or "movie")
+        kt = (mtype, str(item.get("tmdbId") or ""))
+        if kt[1]:
+            if kt in seen_tmdb:
+                raise RuntimeError(f"Duplicate tmdbId detected before save: {kt}")
+            seen_tmdb.add(kt)
+        kty = (mtype, _norm_title(item.get("title")), str(item.get("year") or ""))
+        if kty[1] and kty[2]:
+            if kty in seen_ty:
+                raise RuntimeError(f"Duplicate title+year detected before save: {kty}")
+            seen_ty.add(kty)
+
+
+def ensure_titles_present(
+    requests: list[tuple[str, str]],
+    *,
+    min_rating: float = 5.5,
+    dry_run: bool = False,
+) -> tuple[list[dict], int]:
+    """
+    Bot-to-bot API called by update_top10.py: ensures each requested (cm_type, imdb_id)
+    exists in catalog.js (deduplicating against existing catalog before adding).
+    Returns (resolved_catalog_items_for_requests, added_count).
+    """
+    today = dt.date.today()
+    prefix, existing = load_catalog()
+    existing, deduped = deduplicate_catalog(existing)
+    index = CatalogIndex(existing)
+
+    added: list[dict] = []
+    resolved: list[dict] = []
+    pending_fetch: list[tuple[str, str]] = []
+
+    for cm_type, imdb_id in requests:
+        out_t = "tv" if cm_type == "series" else "movie"
+        found = index.find_existing(mtype=out_t, imdb_id=imdb_id)
+        if found is not None:
+            resolved.append(found)
+        else:
+            pending_fetch.append((cm_type, imdb_id))
+
+    if pending_fetch:
+        with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
+            futs = [
+                (cm_type, imdb_id, pool.submit(hydrate_candidate, imdb_id, cm_type, today, min_rating))
+                for cm_type, imdb_id in pending_fetch
+            ]
+            for cm_type, imdb_id, fut in futs:
+                entry = fut.result()
+                if not entry:
+                    continue
+                duplicate = index.find_existing(
+                    mtype=str(entry["type"]),
+                    tmdb_id=entry["tmdbId"],
+                    imdb_id=imdb_id,
+                    title=str(entry["title"]),
+                    year=entry["year"],
+                )
+                if duplicate is not None:
+                    # Enrich existing entry with imdbId if missing so future checks match in O(1)
+                    if not duplicate.get("imdbId"):
+                        duplicate["imdbId"] = imdb_id
+                    resolved.append(duplicate)
+                    continue
+                if entry["id"] in index.ids:
+                    entry["id"] = f"{entry['id']}-{entry['type']}"
+                index.register(entry)
+                added.append(entry)
+                resolved.append(entry)
+
+    if (added or deduped) and not dry_run:
+        updated = existing + added
+        verify_catalog_integrity(updated)
+        save_catalog(prefix, updated)
+        print(f"[sync_catalog] ensure_titles_present saved catalog.js: added={len(added)}, deduped={deduped}, total={len(updated)}")
+    return resolved, len(added)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Keylessly sync released movies and shows into catalog.js.")
     parser.add_argument("--mode", choices=("daily", "backfill"), default="daily")
@@ -342,30 +548,26 @@ def main() -> int:
     parser.add_argument("--max-catalog", type=int, default=12000, help="Keep catalog bounded for browser performance")
     parser.add_argument("--pages-per-feed", type=int, default=2, help="100-item pages per Cinemeta top/rating feed")
     parser.add_argument("--min-rating", type=float, default=5.8, help="Minimum IMDb rating to include")
+    parser.add_argument("--dedupe", action="store_true", help="Clean pre-existing duplicate titles in catalog.js")
     parser.add_argument("--retrain", action="store_true", help="Retrain ai/chatbot_model.pkl if titles are added")
     parser.add_argument("--dry-run", action="store_true", help="Preview additions without modifying catalog.js")
     args = parser.parse_args()
 
-    raw = CATALOG_PATH.read_text(encoding="utf-8")
-    prefix = "window.MOOD_MOVIES = "
-    if not raw.startswith(prefix):
-        raise RuntimeError("Unexpected catalog.js header format")
-    tail = ";\n" if raw.endswith(";\n") else (";" if raw.endswith(";") else "")
-    existing = json.loads(raw[len(prefix):len(raw) - len(tail)])
+    prefix, existing = load_catalog()
+    deduped_count = 0
+    if args.dedupe:
+        existing, deduped_count = deduplicate_catalog(existing)
+        if deduped_count:
+            print(f"[sync_catalog] Deduplicated {deduped_count} existing duplicate entries in catalog.js.")
 
     if len(existing) >= args.max_catalog:
         print(f"Catalog already at {len(existing)} titles (cap {args.max_catalog}); skipping additions.")
+        if deduped_count and not args.dry_run:
+            verify_catalog_integrity(existing)
+            save_catalog(prefix, existing)
         return 0
 
-    existing_keys = {(x.get("type"), str(x.get("tmdbId"))) for x in existing}
-    existing_ids = {str(x.get("id")) for x in existing}
-    existing_imdbs = {str(x.get("imdbId")) for x in existing if x.get("imdbId")}
-    def _norm_title(val: object) -> str:
-        return re.sub(r"[^a-z0-9]+", "", str(val or "").lower())
-    existing_name_years = {
-        (x.get("type"), _norm_title(x.get("title")), str(x.get("year") or ""))
-        for x in existing
-    }
+    index = CatalogIndex(existing)
     today = dt.date.today()
 
     feeds = build_feed_urls(args.mode, today, max(1, args.pages_per_feed))
@@ -382,11 +584,9 @@ def main() -> int:
                 imdb_id = str(item.get("id") or "").strip()
                 if not imdb_id.startswith("tt"):
                     continue
-                if imdb_id in existing_imdbs:
-                    continue
                 ym = re.search(r"\b(19\d\d|20\d\d)\b", str(item.get("releaseInfo") or item.get("year") or ""))
                 yr_str = ym.group(1) if ym else ""
-                if yr_str and (out_t, _norm_title(item.get("name")), yr_str) in existing_name_years:
+                if index.find_existing(mtype=out_t, imdb_id=imdb_id, title=str(item.get("name") or ""), year=yr_str) is not None:
                     continue
                 pair = (cm_type, imdb_id)
                 if pair not in seen_imdb:
@@ -415,13 +615,17 @@ def main() -> int:
                 entry = fut.result()
                 if not entry:
                     continue
-                key = (entry["type"], str(entry["tmdbId"]))
-                if key in existing_keys:
+                if index.find_existing(
+                    mtype=str(entry["type"]),
+                    tmdb_id=entry["tmdbId"],
+                    imdb_id=str(entry.get("imdbId") or ""),
+                    title=str(entry["title"]),
+                    year=entry["year"],
+                ) is not None:
                     continue
-                if entry["id"] in existing_ids:
+                if entry["id"] in index.ids:
                     entry["id"] = f"{entry['id']}-{entry['type']}"
-                existing_keys.add(key)
-                existing_ids.add(str(entry["id"]))
+                index.register(entry)
                 if entry["type"] == "tv":
                     new_shows.append((rank_val, entry))
                 else:
@@ -452,18 +656,15 @@ def main() -> int:
     for sample in added[:8]:
         print(f"  + [{sample['type']}] {sample['title']} ({sample['year']}) tmdb={sample['tmdbId']} rating={sample['rating']}")
 
-    if not added or args.dry_run:
+    if (not added and not deduped_count) or args.dry_run:
         return 0
 
     updated = existing + added
-    tmp_path = CATALOG_PATH.with_suffix(".tmp.js")
-    tmp_path.write_text(prefix + json.dumps(updated, ensure_ascii=False) + ";\n", encoding="utf-8")
-    tmp_path.replace(CATALOG_PATH)
+    verify_catalog_integrity(updated)
+    save_catalog(prefix, updated)
+    print(f"Updated catalog.js cleanly: {len(existing) + deduped_count} -> {len(updated)} titles (deduped={deduped_count}).")
 
-    subprocess.run(["node", "--check", str(CATALOG_PATH)], check=True)
-    print(f"Updated catalog.js cleanly: {len(existing)} -> {len(updated)} titles.")
-
-    if args.retrain:
+    if args.retrain and (added or deduped_count):
         subprocess.run([sys.executable, "-m", "ai.train_chatbot"], cwd=str(ROOT), check=True)
     return 0
 

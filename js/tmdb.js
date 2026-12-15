@@ -39,8 +39,11 @@ export async function getTrendingTitles() {
     seen.add(key);
     return true;
   });
-  // Keep the curated catalog order while prioritizing high-rated titles with posters
+  // Respect live Top 10 trendingRank first (#1..#10), then curated popular high-rated titles
   return candidates.sort((a, b) => {
+    const aRank = Number.isFinite(a.trendingRank) ? a.trendingRank : 9999;
+    const bRank = Number.isFinite(b.trendingRank) ? b.trendingRank : 9999;
+    if (aRank !== bRank) return aRank - bRank;
     const aTier = (a.popular ? 2 : 0) + ((a.rating || 0) >= 7.5 ? 1 : 0);
     const bTier = (b.popular ? 2 : 0) + ((b.rating || 0) >= 7.5 ? 1 : 0);
     if (bTier !== aTier) return bTier - aTier;

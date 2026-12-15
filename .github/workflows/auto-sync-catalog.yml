@@ -46,18 +46,22 @@ jobs:
       - name: Install Python dependencies
         run: pip install -r requirements.txt
 
-      - name: Sync popular new movies, shows & anime + retrain AI index
+      - name: Sync popular new movies, shows & anime (with deduplication)
         run: |
           python3 scripts/sync_catalog.py \
             --mode "${{ inputs.mode || 'daily' }}" \
             --pages-per-feed 4 \
             --max-add "${{ inputs.max_add || '150' }}" \
-            --retrain
+            --dedupe
 
-      - name: Verify JS and Python integrity
+      - name: Maintain Top 10 Trending Movies & Shows rankings (contacts sync bot if missing)
+        run: python3 scripts/update_top10.py
+
+      - name: Retrain AI Cinema Companion & Verify integrity
         run: |
+          python3 -m ai.train_chatbot
           node --check catalog.js
-          python3 -m py_compile server.py ai/companion.py ai/recommender.py ai/train_chatbot.py
+          python3 -m py_compile server.py ai/companion.py ai/recommender.py ai/train_chatbot.py scripts/sync_catalog.py scripts/update_top10.py
 
       - name: Commit and push updated catalog to GitHub (triggers Render deploy)
         run: |
