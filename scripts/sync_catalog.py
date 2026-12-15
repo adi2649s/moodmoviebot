@@ -194,19 +194,22 @@ def build_feed_urls(mode: str, today: dt.date, pages_per_feed: int) -> list[tupl
     if mode == "backfill":
         years = list(range(today.year, max(1979, today.year - 45), -1))
 
-    # Popular & top-rated feeds
+    # Prioritize latest releases and top charts before deeper pagination
+    for mtype in ("movie", "series"):
+        urls.append((mtype, f"{CINEMETA_BASE}/catalog/{mtype}/year/genre={today.year}.json"))
+        urls.append((mtype, f"{CINEMETA_BASE}/catalog/{mtype}/top.json"))
+        urls.append((mtype, f"{CINEMETA_BASE}/catalog/{mtype}/year/genre={today.year - 1}.json"))
+
     for mtype in ("movie", "series"):
         for skip in range(0, pages_per_feed * 100, 100):
             suffix = f"/skip={skip}" if skip else ""
             urls.append((mtype, f"{CINEMETA_BASE}/catalog/{mtype}/top{suffix}.json"))
             urls.append((mtype, f"{CINEMETA_BASE}/catalog/{mtype}/imdbRating{suffix}.json"))
 
-        for yr in years:
-            urls.append((mtype, f"{CINEMETA_BASE}/catalog/{mtype}/year/genre={yr}.json"))
-            if mode == "backfill":
-                urls.append((mtype, f"{CINEMETA_BASE}/catalog/{mtype}/year/genre={yr}&skip=100.json"))
-
         if mode == "backfill":
+            for yr in years:
+                urls.append((mtype, f"{CINEMETA_BASE}/catalog/{mtype}/year/genre={yr}.json"))
+                urls.append((mtype, f"{CINEMETA_BASE}/catalog/{mtype}/year/genre={yr}&skip=100.json"))
             for genre in TOP_GENRES:
                 enc = urllib.parse.quote(genre)
                 urls.append((mtype, f"{CINEMETA_BASE}/catalog/{mtype}/top/genre={enc}.json"))
@@ -248,11 +251,21 @@ def hydrate_candidate(
     if not title or len(plot) < 20:
         return None
 
-    try:
-        rating = round(float(meta.get("imdbRating")), 1)
-    except (TypeError, ValueError):
-        return None
-    if rating < min_rating:
+    year = _parse_year(meta) or today.year
+    rel_match = re.match(r"^(\d{4}-\d{2}-\d{2})", str(meta.get("released") or "").strip())
+    has_explicit_released = bool(rel_match)
+
+    rating: float | None = None
+    raw_rating = meta.get("imdbRating")
+    if raw_rating not in (None, ""):
+        try:
+            rating = round(float(raw_rating), 1)
+        except (TypeError, ValueError):
+            rating = None
+    if rating is not None:
+        if rating < min_rating:
+            return None
+    elif not (has_explicit_released and year >= today.year - 1):
         return None
 
     genres = _normalize_genres(meta.get("genres"), meta)
@@ -279,7 +292,6 @@ def hydrate_candidate(
                 trailer = str(tr["source"]).strip()
                 break
 
-    year = _parse_year(meta) or today.year
     out_type = "tv" if cm_type == "series" else "movie"
     moods, prefs = _infer_moods_and_prefs(genres, plot)
 
@@ -294,8 +306,8 @@ def hydrate_candidate(
         "runtime": str(meta.get("runtime") or ("" if out_type == "movie" else "45 min")).strip(),
         "certificate": str(meta.get("certification") or "").strip(),
         "genres": genres,
-        "trending": year >= today.year - 1 and rating >= 6.8,
-        "popular": rating >= 6.8,
+        "trending": year >= today.year - 1 and (rating is None or rating >= 6.8),
+        "popular": rating is not None and rating >= 6.8,
         "plot": plot[:480],
         "source": f"https://www.themoviedb.org/{out_type}/{tmdb_id}",
         "trailer": trailer,
@@ -306,6 +318,8 @@ def hydrate_candidate(
         "still": still,
         "stillSize": [1280, 720],
     }
+    if rel_match:
+        entry["releaseDate"] = rel_match.group(1)
     if out_type == "tv":
         seasons = _build_seasons(meta)
         if seasons:
@@ -344,9 +358,8 @@ def main() -> int:
     seen_imdb: set[tuple[str, str]] = set()
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=6) as pool:
-        futures = {pool.submit(_fetch_json, url, 10.0): cm_type for cm_type, url in feeds}
-        for fut in concurrent.futures.as_completed(futures):
-            cm_type = futures[fut]
+        ordered = [(cm_type, pool.submit(_fetch_json, url, 10.0)) for cm_type, url in feeds]
+        for cm_type, fut in ordered:
             res = fut.result() or {}
             for item in res.get("metas") or []:
                 imdb_id = str(item.get("id") or "").strip()
@@ -360,7 +373,7 @@ def main() -> int:
     max_to_add = min(args.max_add, args.max_catalog - len(existing))
     new_movies: list[dict] = []
     new_shows: list[dict] = []
-    scan_limit = min(len(candidate_pairs), max(max_to_add * 5, 300))
+    scan_limit = len(candidate_pairs) if args.mode == "daily" else min(len(candidate_pairs), max(max_to_add * 6, 400))
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=10) as pool:
         batch_size = 60
