@@ -54,6 +54,33 @@ export async function getPopularTitles(type = "all") {
   );
 }
 
+export async function getNewlyAddedTitles(type = "movie") {
+  const seen = new Set();
+  const candidates = [];
+  const list = getStreamableCatalog();
+  for (let idx = 0; idx < list.length; idx += 1) {
+    const item = list[idx];
+    if (!item?.poster) continue;
+    if (type !== "all" && item.type !== type) continue;
+    const key = `${item.type}:${item.tmdbId}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    candidates.push({ item, idx });
+  }
+  candidates.sort((a, b) => {
+    const aAdded = a.item.addedAt || "";
+    const bAdded = b.item.addedAt || "";
+    if (aAdded !== bAdded) return bAdded.localeCompare(aAdded);
+    const aRel = a.item.releaseDate || "";
+    const bRel = b.item.releaseDate || "";
+    if (aRel !== bRel) return bRel.localeCompare(aRel);
+    const yearDiff = (Number(b.item.year) || 0) - (Number(a.item.year) || 0);
+    if (yearDiff !== 0) return yearDiff;
+    return b.idx - a.idx;
+  });
+  return candidates.slice(0, 24).map((entry) => entry.item);
+}
+
 export async function getTitleDetails(type, tmdbId) {
   const normalizedType = type === "tv" ? "tv" : "movie";
   const key = `${normalizedType}:${tmdbId}`;

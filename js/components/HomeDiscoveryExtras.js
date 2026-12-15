@@ -1,6 +1,6 @@
 import { html, useState, useEffect, useCallback, useMemo, useRef } from "../ui.js";
 import { navigate } from "../router.js";
-import { getTrendingTitles, getPopularTitles, findLocalByTmdb } from "../tmdb.js";
+import { getTrendingTitles, getPopularTitles, getNewlyAddedTitles, findLocalByTmdb } from "../tmdb.js";
 import { getContinueWatching, removeContinueWatching, getWatchSignals } from "../storage.js";
 import { getProvider } from "../providers.js";
 import { STREAMING_PLATFORMS, getTitlesForPlatform } from "../catalogPlatforms.js";
@@ -47,6 +47,8 @@ export function HomeDiscoveryExtras() {
   const recRequest = useRef(0);
   const [activePlatformId, setActivePlatformId] = useState(STREAMING_PLATFORMS[0].id);
   const [trending, setTrending] = useState([]);
+  const [newlyAdded, setNewlyAdded] = useState([]);
+  const [newlyType, setNewlyType] = useState("movie");
   const [popular, setPopular] = useState([]);
   const [popularType, setPopularType] = useState("all");
 
@@ -150,6 +152,10 @@ export function HomeDiscoveryExtras() {
   useEffect(() => {
     getPopularTitles(popularType).then(setPopular);
   }, [popularType]);
+
+  useEffect(() => {
+    getNewlyAddedTitles(newlyType).then(setNewlyAdded);
+  }, [newlyType]);
 
   const handleRemoveContinue = (item, e) => {
     e.preventDefault();
@@ -276,6 +282,40 @@ export function HomeDiscoveryExtras() {
           <div class="trending-rank-rail" role="list" aria-label="Top 10 Trending Shows">
             ${trendingShows.map((item, idx) => html`
               <${TrendingRankCard} key=${`tr-tv:${item.tmdbId}`} item=${item} rank=${idx + 1} />
+            `)}
+          </div>
+        </section>
+      ` : null}
+
+      ${newlyAdded.length ? html`
+        <section class="wrap discovery-band" aria-labelledby="newly-added-title">
+          <div class="section-bar">
+            <div>
+              <span class="trending-band-eyebrow">Daily Auto-Sync · Fresh Drops</span>
+              <h2 class="section-title" id="newly-added-title">
+                ${newlyType === "movie" ? "Newly Added Movies" : newlyType === "tv" ? "Newly Added Shows" : "Newly Added"}
+              </h2>
+            </div>
+            <div class="segmented-bar" role="group" aria-label="Filter newly added titles">
+              ${["movie", "tv", "all"].map((t) => html`
+                <button
+                  key=${t}
+                  type="button"
+                  class=${"seg-btn" + (newlyType === t ? " is-active" : "")}
+                  onClick=${() => setNewlyType(t)}
+                >
+                  ${t === "movie" ? "Movies" : t === "tv" ? "TV Shows" : "All"}
+                </button>
+              `)}
+            </div>
+          </div>
+          <div class="catalog-rail" key=${`new-${newlyType}`}>
+            ${newlyAdded.map((item) => html`
+              <${PosterCard}
+                key=${`new:${item.type}:${item.tmdbId}`}
+                item=${item}
+                sublabel=${item.releaseDate || (item.addedAt ? `Added ${item.addedAt}` : (item.year ? String(item.year) : ""))}
+              />
             `)}
           </div>
         </section>

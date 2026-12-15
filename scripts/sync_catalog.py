@@ -188,40 +188,46 @@ def _build_seasons(meta: dict) -> list[dict] | None:
     return seasons[:12] if seasons else None
 
 
-def build_feed_urls(mode: str, today: dt.date, pages_per_feed: int) -> list[tuple[str, str]]:
-    urls: list[tuple[str, str]] = []
+def build_feed_urls(mode: str, today: dt.date, pages_per_feed: int) -> list[tuple[str, str, bool]]:
+    """Return (cm_type, url, is_popularity_feed) ordered by popularity & newest releases."""
+    urls: list[tuple[str, str, bool]] = []
     years = [today.year, today.year - 1]
     if mode == "backfill":
         years = list(range(today.year, max(1979, today.year - 45), -1))
 
-    # Prioritize latest releases and top charts before deeper pagination
-    for mtype in ("movie", "series"):
-        urls.append((mtype, f"{CINEMETA_BASE}/catalog/{mtype}/year/genre={today.year}.json"))
-        urls.append((mtype, f"{CINEMETA_BASE}/catalog/{mtype}/top.json"))
-        urls.append((mtype, f"{CINEMETA_BASE}/catalog/{mtype}/year/genre={today.year - 1}.json"))
+    # 1. Global popularity feeds (ordered most popular first)
+    for skip in range(0, pages_per_feed * 100, 100):
+        suffix = f"/skip={skip}" if skip else ""
+        urls.append(("movie", f"{CINEMETA_BASE}/catalog/movie/top{suffix}.json", True))
+        urls.append(("series", f"{CINEMETA_BASE}/catalog/series/top{suffix}.json", True))
 
+    # 2. Latest releases for current & previous year
     for mtype in ("movie", "series"):
-        for skip in range(0, pages_per_feed * 100, 100):
-            suffix = f"/skip={skip}" if skip else ""
-            urls.append((mtype, f"{CINEMETA_BASE}/catalog/{mtype}/top{suffix}.json"))
-            urls.append((mtype, f"{CINEMETA_BASE}/catalog/{mtype}/imdbRating{suffix}.json"))
+        urls.append((mtype, f"{CINEMETA_BASE}/catalog/{mtype}/year/genre={today.year}.json", False))
+        urls.append((mtype, f"{CINEMETA_BASE}/catalog/{mtype}/year/genre={today.year - 1}.json", False))
 
-        if mode == "backfill":
+    # 3. Highest-rated & per-genre popularity feeds
+    for skip in range(0, pages_per_feed * 100, 100):
+        suffix = f"/skip={skip}" if skip else ""
+        urls.append(("movie", f"{CINEMETA_BASE}/catalog/movie/imdbRating{suffix}.json", False))
+        urls.append(("series", f"{CINEMETA_BASE}/catalog/series/imdbRating{suffix}.json", False))
+
+    if mode == "backfill":
+        for mtype in ("movie", "series"):
             for yr in years:
-                urls.append((mtype, f"{CINEMETA_BASE}/catalog/{mtype}/year/genre={yr}.json"))
-                urls.append((mtype, f"{CINEMETA_BASE}/catalog/{mtype}/year/genre={yr}&skip=100.json"))
+                urls.append((mtype, f"{CINEMETA_BASE}/catalog/{mtype}/year/genre={yr}.json", False))
+                urls.append((mtype, f"{CINEMETA_BASE}/catalog/{mtype}/year/genre={yr}&skip=100.json", False))
             for genre in TOP_GENRES:
                 enc = urllib.parse.quote(genre)
-                urls.append((mtype, f"{CINEMETA_BASE}/catalog/{mtype}/top/genre={enc}.json"))
-                urls.append((mtype, f"{CINEMETA_BASE}/catalog/{mtype}/imdbRating/genre={enc}.json"))
+                urls.append((mtype, f"{CINEMETA_BASE}/catalog/{mtype}/top/genre={enc}.json", True))
+                urls.append((mtype, f"{CINEMETA_BASE}/catalog/{mtype}/imdbRating/genre={enc}.json", False))
 
-    # Deduplicate feed URLs while preserving priority order
     seen: set[str] = set()
-    unique: list[tuple[str, str]] = []
-    for mtype, url in urls:
+    unique: list[tuple[str, str, bool]] = []
+    for mtype, url, is_pop in urls:
         if url not in seen:
             seen.add(url)
-            unique.append((mtype, url))
+            unique.append((mtype, url, is_pop))
     return unique
 
 
@@ -298,6 +304,7 @@ def hydrate_candidate(
     entry: dict[str, object] = {
         "id": _slugify(title, tmdb_id),
         "tmdbId": tmdb_id,
+        "imdbId": imdb_id,
         "type": out_type,
         "title": title,
         "year": year,
@@ -317,6 +324,7 @@ def hydrate_candidate(
         "posterSize": [500, 750],
         "still": still,
         "stillSize": [1280, 720],
+        "addedAt": today.isoformat(),
     }
     if rel_match:
         entry["releaseDate"] = rel_match.group(1)
@@ -351,29 +359,47 @@ def main() -> int:
 
     existing_keys = {(x.get("type"), str(x.get("tmdbId"))) for x in existing}
     existing_ids = {str(x.get("id")) for x in existing}
+    existing_imdbs = {str(x.get("imdbId")) for x in existing if x.get("imdbId")}
+    def _norm_title(val: object) -> str:
+        return re.sub(r"[^a-z0-9]+", "", str(val or "").lower())
+    existing_name_years = {
+        (x.get("type"), _norm_title(x.get("title")), str(x.get("year") or ""))
+        for x in existing
+    }
     today = dt.date.today()
 
     feeds = build_feed_urls(args.mode, today, max(1, args.pages_per_feed))
-    candidate_pairs: list[tuple[str, str]] = []
-    seen_imdb: set[tuple[str, str]] = set()
+    candidate_pairs: list[tuple[str, str, int]] = []
+    seen_imdb: dict[tuple[str, str], int] = {}
+    pop_cursor = 0
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=6) as pool:
-        ordered = [(cm_type, pool.submit(_fetch_json, url, 10.0)) for cm_type, url in feeds]
-        for cm_type, fut in ordered:
+        ordered = [(cm_type, is_pop, pool.submit(_fetch_json, url, 10.0)) for cm_type, url, is_pop in feeds]
+        for cm_type, is_pop, fut in ordered:
             res = fut.result() or {}
+            out_t = "tv" if cm_type == "series" else "movie"
             for item in res.get("metas") or []:
                 imdb_id = str(item.get("id") or "").strip()
                 if not imdb_id.startswith("tt"):
                     continue
+                if imdb_id in existing_imdbs:
+                    continue
+                ym = re.search(r"\b(19\d\d|20\d\d)\b", str(item.get("releaseInfo") or item.get("year") or ""))
+                yr_str = ym.group(1) if ym else ""
+                if yr_str and (out_t, _norm_title(item.get("name")), yr_str) in existing_name_years:
+                    continue
                 pair = (cm_type, imdb_id)
                 if pair not in seen_imdb:
-                    seen_imdb.add(pair)
-                    candidate_pairs.append(pair)
+                    rank_val = pop_cursor if is_pop else 100_000 + len(candidate_pairs)
+                    if is_pop:
+                        pop_cursor += 1
+                    seen_imdb[pair] = rank_val
+                    candidate_pairs.append((cm_type, imdb_id, rank_val))
 
     max_to_add = min(args.max_add, args.max_catalog - len(existing))
-    new_movies: list[dict] = []
-    new_shows: list[dict] = []
-    scan_limit = len(candidate_pairs) if args.mode == "daily" else min(len(candidate_pairs), max(max_to_add * 6, 400))
+    new_movies: list[tuple[int, dict]] = []
+    new_shows: list[tuple[int, dict]] = []
+    scan_limit = len(candidate_pairs) if args.mode == "daily" else min(len(candidate_pairs), max(max_to_add * 6, 500))
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=10) as pool:
         batch_size = 60
@@ -382,10 +408,10 @@ def main() -> int:
                 break
             chunk = candidate_pairs[start:start + batch_size]
             futs = [
-                pool.submit(hydrate_candidate, imdb_id, cm_type, today, args.min_rating)
-                for cm_type, imdb_id in chunk
+                (rank_val, pool.submit(hydrate_candidate, imdb_id, cm_type, today, args.min_rating))
+                for cm_type, imdb_id, rank_val in chunk
             ]
-            for fut in concurrent.futures.as_completed(futs):
+            for rank_val, fut in futs:
                 entry = fut.result()
                 if not entry:
                     continue
@@ -397,21 +423,29 @@ def main() -> int:
                 existing_keys.add(key)
                 existing_ids.add(str(entry["id"]))
                 if entry["type"] == "tv":
-                    new_shows.append(entry)
+                    new_shows.append((rank_val, entry))
                 else:
-                    new_movies.append(entry)
+                    new_movies.append((rank_val, entry))
                 if len(new_movies) + len(new_shows) >= max_to_add:
                     break
+
+    # Sort newly discovered movies and shows by popularity rank, then rating & recency
+    def sort_key(pair: tuple[int, dict]) -> tuple[int, float, int]:
+        rank_val, item = pair
+        return (rank_val, -(float(item.get("rating") or 0)), -(int(item.get("year") or 0)))
+
+    new_movies.sort(key=sort_key)
+    new_shows.sort(key=sort_key)
 
     # Interleave newly added movies and shows evenly
     added: list[dict] = []
     mi = si = 0
     while len(added) < max_to_add and (mi < len(new_movies) or si < len(new_shows)):
         if mi < len(new_movies):
-            added.append(new_movies[mi])
+            added.append(new_movies[mi][1])
             mi += 1
         if len(added) < max_to_add and si < len(new_shows):
-            added.append(new_shows[si])
+            added.append(new_shows[si][1])
             si += 1
 
     print(f"Checked {len(candidate_pairs)} feed entries; found {len(added)} new verified titles ({mi} movies, {si} shows).")
