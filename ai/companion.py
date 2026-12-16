@@ -451,7 +451,11 @@ def _build_standalone_reply(
             ).strip()
 
     # 2. Mood / story recommendations (works with or without an active movie)
-    if topic == "recommend":
+    vibe_re = re.compile(
+        r"\b(sci-fi|science fiction|thriller|horror|comedy|anime|drama|mystery|romance|action|fantasy|animation|documentary|hidden gem|underrated|rated|mind-bending|twist|cozy|bittersweet|feel-good|tonight|watch|recommend|suggest|pick|best)\b",
+        re.IGNORECASE,
+    )
+    if topic == "recommend" or (not title and vibe_re.search(user_message)):
         mood_hint_map = {
             "heartbroken": "emotional bittersweet tearjerker drama",
             "heavy_reflective": "comforting warm gentle feel-good",
@@ -634,7 +638,11 @@ def build_prompt_context(
 
     rec_lines = []
     rec_cards = []
-    if state["intent"] in {"recommend_by_mood", "compare_titles"}:
+    vibe_re = re.compile(
+        r"\b(sci-fi|science fiction|thriller|horror|comedy|anime|drama|mystery|romance|action|fantasy|animation|documentary|hidden gem|underrated|rated|mind-bending|twist|cozy|bittersweet|feel-good|tonight|watch|recommend|suggest|pick|best)\b",
+        re.IGNORECASE,
+    )
+    if state["intent"] in {"recommend_by_mood", "compare_titles"} or (not target_title and vibe_re.search(user_message)):
         search_q = f"{user_message} {target_title} {' '.join(target_genres)}".strip()
         recs = _search_catalog_recommendations(search_q, active_tmdb_id=target_tmdb_id, limit=4)
         for r in recs:
@@ -788,6 +796,7 @@ def stream_chat_events(
     movie_ctx: dict | None = None,
     model_name: str = DEFAULT_MODEL,
     force_web: bool = False,
+    use_llm: bool = True,
 ):
     model = model_name if model_name in ALLOWED_MODELS else DEFAULT_MODEL
     deep_mode = model not in {"qwen3.5:2b", "fast"}
@@ -795,7 +804,7 @@ def stream_chat_events(
     system_prompt, meta, clean_movie, mentioned_list, web_info = build_prompt_context(
         user_message, history=history, movie_ctx=movie_ctx, force_web=force_web
     )
-    groq_key, groq_model = _read_groq_config(deep_mode=deep_mode)
+    groq_key, groq_model = _read_groq_config(deep_mode=deep_mode) if use_llm else ("", "")
     meta["model"] = "cinema-companion-deep" if deep_mode else "cinema-companion-fast"
     yield {"type": "meta", **meta}
 

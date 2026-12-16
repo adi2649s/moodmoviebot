@@ -757,7 +757,7 @@ class SpaHandler(SimpleHTTPRequestHandler):
         if path in ("/api/providers/probe", "/api/chat/feedback") and not self._current_session():
             self._send_json(401, {"error": "Sign in required"})
             return
-        if path in ("/api/chat", "/api/recommendations") and not (self._current_session() or self._is_direct_loopback()):
+        if path == "/api/recommendations" and not (self._current_session() or self._is_direct_loopback()):
             self._send_json(401, {"error": "Sign in required"})
             return
         if not self._require_csrf():
@@ -948,6 +948,7 @@ class SpaHandler(SimpleHTTPRequestHandler):
         self.send_header("Cache-Control", "no-store")
         self.end_headers()
 
+        use_llm = bool(self._current_session() or self._is_direct_loopback())
         try:
             for event in stream_chat_events(
                 user_message=message,
@@ -955,6 +956,7 @@ class SpaHandler(SimpleHTTPRequestHandler):
                 movie_ctx=movie,
                 model_name=str(payload.get("model") or DEFAULT_MODEL),
                 force_web=bool(payload.get("forceWeb", False)),
+                use_llm=use_llm,
             ):
                 line = f"data: {json.dumps(event, ensure_ascii=False)}\n\n".encode("utf-8")
                 self.wfile.write(line)

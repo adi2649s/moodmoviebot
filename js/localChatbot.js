@@ -212,12 +212,51 @@ export async function runLocalBrowserChat(message, movieCtx = null, history = []
   };
 
   let reply = "";
+  let recCards = [];
   if (state.intent === "recommend_by_mood" && target) {
     const recs = getSimilarTitles(target, { limit: 2 });
     if (recs.length) {
       const top = recs[0];
       const why = explainSimilarity(target, top);
       reply = `${openers[state.emotion] || "Good call."} Try ${top.item.title} (${top.item.year})—${why} Want another pick in that lane?`;
+      recCards = recs.map((r) => ({
+        tmdbId: r.item.tmdbId,
+        type: r.item.type || "movie",
+        title: r.item.title,
+        year: r.item.year || "",
+        rating: r.item.rating,
+        genres: (r.item.genres || []).slice(0, 2)
+      }));
+    }
+  } else if (!target && /\b(sci-fi|science fiction|thriller|horror|comedy|anime|drama|mystery|romance|action|fantasy|hidden gem|rated|mind-bending|twist|cozy|bittersweet|tonight|watch|recommend|suggest|pick)\b/i.test(low)) {
+    const catalog = (Array.isArray(window.MOOD_MOVIES) ? window.MOOD_MOVIES : []).filter((item) => isReleasedTitle(item));
+    const words = low.replace(/sci-fi/g, "science fiction sci-fi").match(/[a-z0-9+]{3,}/g) || [];
+    const wantMin8 = /\b8\+|rated 8|top rated|hidden gem\b/i.test(low);
+    const scored = catalog.map((item) => {
+      const hay = `${item.title || ""} ${(item.genres || []).join(" ")} ${item.plot || ""} ${item.mood || ""}`.toLowerCase();
+      let score = 0;
+      for (const w of words) {
+        if (hay.includes(w)) score += 2;
+      }
+      if (low.includes("sci-fi") && /sci-fi|science fiction/i.test(hay)) score += 4;
+      if (low.includes("cozy") && /comedy|romance|animation|family|drama/i.test(hay)) score += 2;
+      if (low.includes("mind-bending") && /sci-fi|mystery|thriller|time|memory|dream/i.test(hay)) score += 3;
+      const rating = Number(item.rating || 0);
+      if (wantMin8 && rating >= 8) score += 2.5;
+      score += Math.min(2, rating / 5);
+      return { item, score };
+    }).sort((a, b) => b.score - a.score).slice(0, 3);
+    if (scored.length) {
+      recCards = scored.map(({ item }) => ({
+        tmdbId: item.tmdbId,
+        type: item.type || "movie",
+        title: item.title,
+        year: item.year || "",
+        rating: item.rating,
+        genres: (item.genres || []).slice(0, 2)
+      }));
+      const names = scored.map(({ item }) => `${item.title} (${item.year})`).join("; ");
+      reply = `Matching that vibe right from the catalog: check out ${names}. Click any pick below to jump straight in!`;
     }
   } else if (targetTitle && /\b(director|directed|cast|actor|actress|who plays|starring)\b/i.test(low)) {
     const bits = [];
@@ -255,7 +294,8 @@ export async function runLocalBrowserChat(message, movieCtx = null, history = []
       activeTitle: targetTitle,
       webScraped: Boolean(webInfo?.found),
       sourceLabel: webInfo?.sourceLabel || "",
-      sourceUrl: webInfo?.sourceUrl || ""
+      sourceUrl: webInfo?.sourceUrl || "",
+      recommendations: recCards
     },
     reply
   };

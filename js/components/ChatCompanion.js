@@ -315,7 +315,14 @@ export function ChatCompanion() {
           });
           setMessages((prev) => prev.map((m) => (
             m.id === botMsgId
-              ? { ...m, content: fallback.reply, emotion: fallback.meta.emotion, intent: fallback.meta.intent, sourceLabel: fallback.meta.sourceLabel }
+              ? {
+                  ...m,
+                  content: fallback.reply,
+                  emotion: fallback.meta.emotion,
+                  intent: fallback.meta.intent,
+                  sourceLabel: fallback.meta.sourceLabel,
+                  recommendations: Array.isArray(fallback.meta.recommendations) ? fallback.meta.recommendations : []
+                }
               : m
           )));
         } catch {
