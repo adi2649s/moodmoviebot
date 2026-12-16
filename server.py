@@ -754,7 +754,10 @@ class SpaHandler(SimpleHTTPRequestHandler):
         if path not in handlers:
             self._send_json(404, {"error": "Not found"})
             return
-        if path in ("/api/providers/probe", "/api/chat", "/api/chat/feedback", "/api/recommendations") and not self._current_session():
+        if path in ("/api/providers/probe", "/api/chat/feedback") and not self._current_session():
+            self._send_json(401, {"error": "Sign in required"})
+            return
+        if path in ("/api/chat", "/api/recommendations") and not (self._current_session() or self._is_direct_loopback()):
             self._send_json(401, {"error": "Sign in required"})
             return
         if not self._require_csrf():
@@ -801,7 +804,7 @@ class SpaHandler(SimpleHTTPRequestHandler):
             return
         req_path = urllib.parse.urlparse(self.path).path
         if req_path == "/api/chat/status" and not head:
-            if not self._current_session():
+            if not (self._current_session() or self._is_direct_loopback()):
                 self._send_json(401, {"error": "Sign in required"})
                 return
             self._handle_chat_status()
@@ -967,6 +970,14 @@ class SpaHandler(SimpleHTTPRequestHandler):
                 self.wfile.flush()
             except Exception:
                 pass
+
+    def _is_direct_loopback(self) -> bool:
+        raw_ip = self.client_address[0] if self.client_address else ""
+        return (
+            raw_ip in ("127.0.0.1", "::1")
+            and _runtime_env().get("TRUST_PROXY", "").strip() != "1"
+            and not _is_https_mode(self.headers)
+        )
 
     def _current_session(self) -> dict | None:
         raw_cookie = self.headers.get("Cookie") or ""

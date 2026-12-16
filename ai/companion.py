@@ -736,13 +736,16 @@ def _build_llm_messages(system_prompt: str, history: list[dict] | None, user_mes
 
 
 def _stream_groq_chat(messages: list[dict], api_key: str, model: str, deep_mode: bool):
-    payload = json.dumps({
+    body_obj = {
         "model": model,
         "stream": True,
         "temperature": 0.72,
-        "max_tokens": 220 if deep_mode else 130,
+        "max_tokens": 900 if deep_mode else 480,
         "messages": messages,
-    }).encode("utf-8")
+    }
+    if "gpt-oss" in model.lower():
+        body_obj["reasoning_effort"] = "low"
+    payload = json.dumps(body_obj).encode("utf-8")
     req = urllib.request.Request(
         GROQ_CHAT_URL,
         data=payload,
@@ -803,8 +806,9 @@ def stream_chat_events(
             for delta in _stream_groq_chat(messages, groq_key, groq_model, deep_mode):
                 emitted = True
                 yield {"type": "delta", "text": delta}
-            yield {"type": "done", "fallback": False, "engine": "cinema-companion"}
-            return
+            if emitted:
+                yield {"type": "done", "fallback": False, "engine": "cinema-companion"}
+                return
         except Exception:
             if emitted:
                 yield {"type": "done", "fallback": False, "engine": "cinema-companion"}

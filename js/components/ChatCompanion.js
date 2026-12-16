@@ -219,11 +219,11 @@ export function ChatCompanion() {
         return;
       }
 
-      const res = await fetch("/api/chat", {
+      const postChat = (csrf) => fetch("/api/chat", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "X-CSRF-Token": window.__APP_CONFIG__?.csrfToken || ""
+          "X-CSRF-Token": csrf
         },
         signal: controller.signal,
         body: JSON.stringify({
@@ -235,6 +235,15 @@ export function ChatCompanion() {
         })
       });
 
+      let res = await postChat(window.__APP_CONFIG__?.csrfToken || "");
+      if (res.status === 403) {
+        const s = await fetch("/api/auth/session").then((r) => r.json()).catch(() => null);
+        if (s?.csrfToken) {
+          if (window.__APP_CONFIG__) window.__APP_CONFIG__.csrfToken = s.csrfToken;
+          res = await postChat(s.csrfToken);
+        }
+      }
+
       if (!res.ok || !res.body) {
         throw new Error(`Chat server responded ${res.status}`);
       }
@@ -242,6 +251,7 @@ export function ChatCompanion() {
       const reader = res.body.getReader();
       const decoder = new TextDecoder();
       let buffer = "";
+      let receivedText = "";
 
       while (true) {
         const { value, done } = await reader.read();
@@ -283,27 +293,38 @@ export function ChatCompanion() {
                 : m
             )));
           } else if (ev.type === "delta" && ev.text) {
+            receivedText += ev.text;
             setMessages((prev) => prev.map((m) => (
               m.id === botMsgId ? { ...m, content: m.content + ev.text } : m
             )));
           }
         }
       }
+      if (!receivedText.trim()) {
+        throw new Error("Empty companion stream");
+      }
     } catch (err) {
       if (err.name !== "AbortError") {
-        // Seamless static/offline fallback instead of exposing server instructions
-        const fallback = await runLocalBrowserChat(text, chatState.activeMovie || null, priorHistory, forceWeb);
-        setBotMeta({
-          botFeeling: fallback.meta.botFeeling || "Engaged · Cinema Companion",
-          webScraped: Boolean(fallback.meta.webScraped),
-          sourceLabel: fallback.meta.sourceLabel || "",
-          sourceUrl: fallback.meta.sourceUrl || ""
-        });
-        setMessages((prev) => prev.map((m) => (
-          m.id === botMsgId
-            ? { ...m, content: fallback.reply, emotion: fallback.meta.emotion, intent: fallback.meta.intent, sourceLabel: fallback.meta.sourceLabel }
-            : m
-        )));
+        try {
+          const fallback = await runLocalBrowserChat(text, chatState.activeMovie || null, priorHistory, forceWeb);
+          setBotMeta({
+            botFeeling: fallback.meta.botFeeling || "Engaged · Cinema Companion",
+            webScraped: Boolean(fallback.meta.webScraped),
+            sourceLabel: fallback.meta.sourceLabel || "",
+            sourceUrl: fallback.meta.sourceUrl || ""
+          });
+          setMessages((prev) => prev.map((m) => (
+            m.id === botMsgId
+              ? { ...m, content: fallback.reply, emotion: fallback.meta.emotion, intent: fallback.meta.intent, sourceLabel: fallback.meta.sourceLabel }
+              : m
+          )));
+        } catch {
+          setMessages((prev) => prev.map((m) => (
+            m.id === botMsgId
+              ? { ...m, content: "I hit a snag reaching the server right now. Try refreshing or ask me about another movie!" }
+              : m
+          )));
+        }
       }
     } finally {
       abortRef.current = null;
