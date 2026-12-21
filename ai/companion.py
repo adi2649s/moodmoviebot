@@ -427,6 +427,16 @@ def _build_standalone_reply(
             "Drop a film, show, or mood and let's dive in!"
         )
 
+    # 0b. Pure greeting guard (even if a previous movie stays in chat history)
+    low_clean = user_message.lower().strip(" ?!.,")
+    if re.fullmatch(
+        r"(hi|hello|hey|yo|sup|howdy|hii+|heyy+|good\s+(?:morning|evening|afternoon))",
+        low_clean,
+    ):
+        if title:
+            return f"Hey! Still unpacking {title}, or do you want to jump to another movie, show, or mood for tonight?"
+        return "Hey! Tell me a movie or show you just watched—or the kind of mood you're in—and I'll pull up its story, ending, or sharp picks for tonight."
+
     # 1. Comparison between two titles
     if topic == "compare":
         t1 = mentioned_list[0] if len(mentioned_list) >= 1 else None
@@ -455,7 +465,8 @@ def _build_standalone_reply(
         r"\b(sci-fi|science fiction|thriller|horror|comedy|anime|drama|mystery|romance|action|fantasy|animation|documentary|hidden gem|underrated|rated|mind-bending|twist|cozy|bittersweet|feel-good|tonight|watch|recommend|suggest|pick|best)\b",
         re.IGNORECASE,
     )
-    if topic == "recommend" or (not title and vibe_re.search(user_message)):
+    direct_mentions = _find_mentioned_titles(user_message, get_bundle()["catalog_slim"], limit=2)
+    if topic == "recommend" or (not direct_mentions and vibe_re.search(user_message)):
         mood_hint_map = {
             "heartbroken": "emotional bittersweet tearjerker drama",
             "heavy_reflective": "comforting warm gentle feel-good",
@@ -543,6 +554,8 @@ def _build_standalone_reply(
         "heavy_reflective": f"I hear you. Taking a quiet breath with something like {title} makes total sense.",
     }
     opener = openers.get(emotion, "")
+    if emotion == "playful_banter" and not re.search(r"\b(lol|haha|bet|prove me wrong|fight me|hot take|spicy|roast)\b", user_message.lower()):
+        opener = f"Looking closely at {title}:" if topic in {"ending", "ending_debate", "themes"} else ""
 
     # 8. Ending / Themes / Debate / Follow-up retrieval
     if topic in {"ending", "ending_debate"}:
@@ -589,9 +602,23 @@ def build_prompt_context(
     clean_movie = _sanitize_movie_ctx(movie_ctx, catalog_slim)
     state = analyze_user_message(user_message)
 
-    mentioned, unlisted, mentioned_list = _resolve_target_from_context(
-        user_message, history or [], clean_movie, catalog_slim
+    low_clean = user_message.lower().strip(" ?!.,")
+    is_pure_greeting = bool(
+        re.fullmatch(r"(hi|hello|hey|yo|sup|howdy|hii+|heyy+|good\s+(?:morning|evening|afternoon))", low_clean)
     )
+    vibe_re = re.compile(
+        r"\b(sci-fi|science fiction|thriller|horror|comedy|anime|drama|mystery|romance|action|fantasy|animation|documentary|hidden gem|underrated|rated|mind-bending|twist|cozy|bittersweet|feel-good|tonight|watch|recommend|suggest|pick|best)\b",
+        re.IGNORECASE,
+    )
+    direct_mentions_ctx = _find_mentioned_titles(user_message, catalog_slim, limit=2)
+    is_open_vibe = (not direct_mentions_ctx) and not clean_movie.get("title") and bool(vibe_re.search(user_message))
+
+    if is_pure_greeting or is_open_vibe:
+        mentioned, unlisted, mentioned_list = None, None, []
+    else:
+        mentioned, unlisted, mentioned_list = _resolve_target_from_context(
+            user_message, history or [], clean_movie, catalog_slim
+        )
 
     if mentioned:
         target_title = mentioned["title"]
@@ -642,7 +669,8 @@ def build_prompt_context(
         r"\b(sci-fi|science fiction|thriller|horror|comedy|anime|drama|mystery|romance|action|fantasy|animation|documentary|hidden gem|underrated|rated|mind-bending|twist|cozy|bittersweet|feel-good|tonight|watch|recommend|suggest|pick|best)\b",
         re.IGNORECASE,
     )
-    if state["intent"] in {"recommend_by_mood", "compare_titles"} or (not target_title and vibe_re.search(user_message)):
+    direct_mentions_ctx = _find_mentioned_titles(user_message, catalog_slim, limit=2)
+    if state["intent"] in {"recommend_by_mood", "compare_titles"} or (not direct_mentions_ctx and vibe_re.search(user_message)):
         search_q = f"{user_message} {target_title} {' '.join(target_genres)}".strip()
         recs = _search_catalog_recommendations(search_q, active_tmdb_id=target_tmdb_id, limit=4)
         for r in recs:
