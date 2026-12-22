@@ -193,13 +193,23 @@ def analyze_user_message(text: str) -> dict:
     }
 
 
+_AMBIGUOUS_SINGLE_WORDS = {
+    "dark", "good", "love", "life", "lost", "home", "blue", "red", "time", "fall",
+    "smile", "trap", "help", "alone", "evil", "true", "wild", "slow", "fast",
+}
+
+
 def _find_mentioned_titles(text: str, catalog_slim: list[dict], limit: int = 2) -> list[dict]:
-    lower = re.sub(r"[^a-z0-9\s:]", " ", (text or "").lower())
+    raw_text = text or ""
+    lower = re.sub(r"[^a-z0-9\s:]", " ", raw_text.lower())
+    is_rec_ask = bool(re.search(r"\b(recommend|suggest|looking for|find me|give me|mood|watch|something)\b", lower))
     matches: list[tuple[int, int, dict]] = []
     for item in catalog_slim:
         t = (item.get("title") or "").strip()
         tl = t.lower()
         if len(tl) < 4:
+            continue
+        if is_rec_ask and tl in _AMBIGUOUS_SINGLE_WORDS and t not in raw_text:
             continue
         m = re.search(rf"(?<![a-z0-9]){re.escape(tl)}(?![a-z0-9])", lower)
         if m:
@@ -276,6 +286,18 @@ def _resolve_target_from_context(
     return None, "", []
 
 
+_GENRE_HINTS = {
+    "comedy": "Comedy", "funny": "Comedy", "romcom": "Comedy",
+    "horror": "Horror", "scary": "Horror", "spooky": "Horror",
+    "thriller": "Thriller", "suspense": "Thriller", "twist": "Thriller",
+    "sci-fi": "Science Fiction", "science fiction": "Science Fiction", "scifi": "Science Fiction",
+    "romance": "Romance", "romantic": "Romance", "love": "Romance",
+    "action": "Action", "drama": "Drama", "mystery": "Mystery",
+    "animation": "Animation", "animated": "Animation", "anime": "Anime",
+    "fantasy": "Fantasy", "crime": "Crime", "adventure": "Adventure", "documentary": "Documentary",
+}
+
+
 def _search_catalog_recommendations(
     query: str,
     active_tmdb_id: str | int | None = None,
@@ -284,22 +306,34 @@ def _search_catalog_recommendations(
     limit: int = 4,
 ) -> list[dict]:
     bundle = get_bundle()
+    q_low = (query or "").lower()
+    want_genres = {g for k, g in _GENRE_HINTS.items() if k in q_low}
+    want_type = "tv" if re.search(r"\b(tv|show|shows|series)\b", q_low) else ("movie" if re.search(r"\b(movie|movies|film|films)\b", q_low) else "")
+
     q_text = f"{query} {mood_hint}".strip()
     q_vec = bundle["story_vec"].transform([q_text])
-    scores = (bundle["story_matrix"] @ q_vec.T).toarray().ravel()
-    top_indices = np.argsort(scores)[::-1]
+    base_scores = (bundle["story_matrix"] @ q_vec.T).toarray().ravel()
     excluded = {t.lower() for t in (exclude_titles or set())}
-    picks = []
-    for idx in top_indices:
-        it = bundle["catalog_slim"][int(idx)]
+
+    scored: list[tuple[float, dict]] = []
+    for idx, it in enumerate(bundle["catalog_slim"]):
         if active_tmdb_id and str(it.get("tmdbId")) == str(active_tmdb_id):
             continue
         if (it.get("title") or "").lower() in excluded:
             continue
-        picks.append(it)
-        if len(picks) >= limit:
-            break
-    return picks
+        s = float(base_scores[idx])
+        item_genres = set(it.get("genres") or [])
+        if want_genres:
+            s += 2.0 * len(want_genres & item_genres)
+        if want_type and it.get("type") == want_type:
+            s += 0.6
+        rating = it.get("rating")
+        if isinstance(rating, (int, float)) and rating > 0:
+            s += 0.08 * float(rating)
+        scored.append((s, it))
+
+    scored.sort(key=lambda x: x[0], reverse=True)
+    return [it for _, it in scored[:limit]]
 
 
 def _load_matching_hints(emotion: str, intent: str, limit: int = 3) -> list[str]:

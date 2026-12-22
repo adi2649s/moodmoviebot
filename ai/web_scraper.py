@@ -23,7 +23,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 CACHE_PATH = ROOT / "ai" / "web_knowledge_cache.json"
-CACHE_VERSION = 2
+CACHE_VERSION = 3
 
 SSL_CTX = ssl.create_default_context()
 OPENER = urllib.request.build_opener(urllib.request.HTTPSHandler(context=SSL_CTX))
@@ -213,33 +213,39 @@ def scrape_wikipedia_story(title: str, year: str | int = "", media_type: str = "
                 score += 4
             elif media_type != "tv" and any(k in hnorm or k in snippet for k in ("film", "movie")):
                 score += 4
-            if "disambiguation" in hnorm or "disambiguation" in snippet:
-                score -= 10
+            if "disambiguation" in hnorm or "disambiguation" in snippet or "may refer to" in snippet:
+                score -= 25
             scored_hits.append((score, hit))
 
         scored_hits.sort(key=lambda x: x[0], reverse=True)
-        top_hit = scored_hits[0][1]
-        best_page_id = top_hit.get("pageid")
-        best_title = top_hit.get("title", "")
+        for _, cand_hit in scored_hits[:3]:
+            cid = cand_hit.get("pageid")
+            if not cid:
+                continue
+            qs_ext = urllib.parse.urlencode({
+                "action": "query",
+                "prop": "extracts|info",
+                "inprop": "url",
+                "explaintext": 1,
+                "pageids": cid,
+                "format": "json",
+                "utf8": 1,
+            })
+            ext_data = _get_json(f"https://en.wikipedia.org/w/api.php?{qs_ext}", timeout=7.5)
+            page = (ext_data or {}).get("query", {}).get("pages", {}).get(str(cid), {})
+            full_text = page.get("extract", "")
+            if not full_text:
+                continue
+            head_low = full_text[:320].lower()
+            if "may refer to:" in head_low and "==" in full_text:
+                continue
+            best_page_id = cid
+            best_title = cand_hit.get("title", "")
+            break
         if best_page_id:
             break
 
-    if not best_page_id:
-        return None
-
-    qs_ext = urllib.parse.urlencode({
-        "action": "query",
-        "prop": "extracts|info",
-        "inprop": "url",
-        "explaintext": 1,
-        "pageids": best_page_id,
-        "format": "json",
-        "utf8": 1,
-    })
-    ext_data = _get_json(f"https://en.wikipedia.org/w/api.php?{qs_ext}", timeout=7.5)
-    page = (ext_data or {}).get("query", {}).get("pages", {}).get(str(best_page_id), {})
-    full_text = page.get("extract", "")
-    if not full_text:
+    if not best_page_id or not page or not full_text:
         return None
 
     sec = _extract_sections(full_text)
