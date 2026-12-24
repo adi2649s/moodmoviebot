@@ -129,19 +129,22 @@ body.is-subview #snow-bank-wrap {
 .trending-rank-rail {
   display: flex;
   align-items: flex-end;
-  gap: clamp(16px, 2vw, 28px);
+  gap: clamp(10px, 1.3vw, 18px);
   overflow-x: auto;
   padding: 20px 8px 14px;
   scroll-snap-type: x proximity;
   scrollbar-width: thin;
   -webkit-overflow-scrolling: touch;
 }
+.media-card.trending-rank-card,
 .trending-rank-card {
   --rank-poster-w: 138px;
   --rank-num-size: 92px;
-  /* Only tuck the poster under the numeral's edge — never over the glyph. */
-  --rank-overlap: calc(var(--rank-num-size) * -0.055);
+  --rank-overlap: calc(var(--rank-num-size) * -0.11);
   flex: 0 0 auto;
+  width: auto;
+  max-width: none;
+  overflow: visible;
   scroll-snap-align: start;
 }
 .trending-rank-card[data-rank="1"] {
@@ -262,6 +265,8 @@ body.is-subview #snow-bank-wrap {
 }
 .trending-rank-info {
   width: var(--rank-poster-w, 138px);
+  max-width: var(--rank-poster-w, 138px);
+  overflow: hidden;
   margin-left: auto;
 }
 .trending-rank-info .media-card-meta {
