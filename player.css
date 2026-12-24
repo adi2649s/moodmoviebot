@@ -433,6 +433,9 @@ body.is-subview #snow-bank-wrap {
 }
 .catalog-rail > * {
   flex: 0 0 176px;
+  width: 176px;
+  max-width: 176px;
+  min-width: 0;
   scroll-snap-align: start;
 }
 
@@ -466,13 +469,18 @@ body.is-subview #snow-bank-wrap {
 .media-card {
   display: flex;
   flex-direction: column;
+  width: 100%;
+  max-width: 100%;
   min-width: 0;
+  overflow: hidden;
   perspective: 900px;
   contain: layout style;
 }
 .media-card-link {
   display: flex;
   flex-direction: column;
+  width: 100%;
+  min-width: 0;
   gap: 10px;
   text-decoration: none;
 }
@@ -543,10 +551,18 @@ body.is-subview #snow-bank-wrap {
 }
 .media-card-info {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 3px;
+  width: 100%;
   min-width: 0;
 }
 .media-card-title {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   font-family: var(--typewriter);
   font-size: 14px;
   font-weight: 400;
@@ -562,10 +578,20 @@ body.is-subview #snow-bank-wrap {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  width: 100%;
+  min-width: 0;
   font-family: var(--typewriter);
   font-size: var(--text-meta);
   color: var(--muted);
   font-variant-numeric: tabular-nums;
+}
+.media-card-meta > .od-truncate {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.media-card-meta > .tile-rating {
+  flex: none;
+  white-space: nowrap;
 }
 
 /* Watch Page & Cinema Player matching MoodMovieBot's dark/light cinema palette */
