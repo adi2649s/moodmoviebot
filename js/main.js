@@ -14,6 +14,7 @@ import { HomeDiscoveryExtras } from "./components/HomeDiscoveryExtras.js";
 import { ChatCompanion } from "./components/ChatCompanion.js";
 import { LoginView } from "./components/LoginView.js";
 import { setActiveChatMovie } from "./chatBus.js";
+import { reloadTrainedBundle } from "./searchEngine.js";
 import { initSearchSuggestions } from "./searchSuggest.js";
 
 function SpaShell() {
@@ -101,17 +102,53 @@ function loadScriptSequential(src) {
   });
 }
 
+async function reloadCatalogScript(version) {
+  return new Promise((resolve, reject) => {
+    const old = document.querySelector("script[data-catalog-script]");
+    if (old) old.remove();
+    const s = document.createElement("script");
+    s.src = `catalog.js?v=${encodeURIComponent(String(version || Date.now()))}`;
+    s.async = false;
+    s.dataset.catalogScript = "1";
+    s.onload = () => resolve(true);
+    s.onerror = () => reject(new Error("Failed to reload catalog.js"));
+    document.body.appendChild(s);
+  });
+}
+
+let loadedCatalogVersion = Number(window.__APP_CONFIG__?.catalogVersion || 0);
+
+window.__refreshMoodCatalog = async () => {
+  try {
+    const resp = await fetch("/api/catalog/version", { headers: { Accept: "application/json" } });
+    if (!resp.ok) return false;
+    const data = await resp.json();
+    const nextVer = Number(data?.version || 0);
+    if (nextVer && nextVer !== loadedCatalogVersion) {
+      await Promise.all([reloadCatalogScript(nextVer), reloadTrainedBundle(nextVer)]);
+      loadedCatalogVersion = nextVer;
+      window.dispatchEvent(new CustomEvent("moodmovie:catalog-updated", { detail: { version: nextVer } }));
+      return true;
+    }
+  } catch {
+    // Offline or static Vercel host without /api/catalog/version
+  }
+  return false;
+};
+
 async function ensureDashboardBooted() {
   if (dashboardBooted) return;
   if (dashboardBootPromise) return dashboardBootPromise;
   dashboardBootPromise = (async () => {
+    const cfgVer = Number(window.__APP_CONFIG__?.catalogVersion || 0);
+    const catalogSrc = cfgVer ? `catalog.js?v=${cfgVer}` : `catalog.js?v=${Date.now()}`;
     const scripts = [
-      "catalog.js",
+      catalogSrc,
       "assets/three/three.min.js",
       "assets/three/css3d.js",
       "winter-cinema.js?v=12",
       "js/heroFeature.js?v=9",
-      "app.js?v=9"
+      "app.js?v=10"
     ];
     for (const src of scripts) {
       await loadScriptSequential(src);
@@ -130,6 +167,17 @@ async function ensureDashboardBooted() {
     const headerSearchInput = document.getElementById("header-search-input");
     if (headerSearchForm && headerSearchInput) {
       initSearchSuggestions();
+    }
+    if (!window.__mmbCatalogPoller) {
+      window.__mmbCatalogPoller = true;
+      setInterval(() => {
+        if (!document.hidden && typeof window.__refreshMoodCatalog === "function") {
+          window.__refreshMoodCatalog();
+        }
+      }, 8000);
+      window.addEventListener("focus", () => {
+        if (typeof window.__refreshMoodCatalog === "function") window.__refreshMoodCatalog();
+      });
     }
     dashboardBooted = true;
   })().catch((err) => {

@@ -60,18 +60,19 @@ jobs:
       - name: Retrain AI Cinema Companion & Verify integrity
         run: |
           python3 -m ai.train_chatbot
+          python3 -m ai.train_search --verify
           node --check catalog.js
-          python3 -m py_compile server.py ai/companion.py ai/recommender.py ai/train_chatbot.py scripts/sync_catalog.py scripts/update_top10.py
+          python3 -m py_compile server.py ai/companion.py ai/recommender.py ai/train_chatbot.py ai/train_search.py scripts/sync_catalog.py scripts/update_top10.py
 
       - name: Commit and push updated catalog to GitHub (triggers Render deploy)
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if git diff --quiet -- catalog.js ai/chatbot_model.pkl ai/chatbot_model.sha256; then
+          if git diff --quiet -- catalog.js ai/search_trained.json ai/chatbot_model.pkl ai/chatbot_model.sha256; then
             echo "No new catalog updates to push."
             exit 0
           fi
-          git add catalog.js ai/chatbot_model.pkl ai/chatbot_model.sha256
+          git add catalog.js ai/search_trained.json ai/chatbot_model.pkl ai/chatbot_model.sha256
           git commit -m "Auto-sync newly released movies & shows into catalog"
           git pull --rebase origin main
           git push origin main

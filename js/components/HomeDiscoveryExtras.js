@@ -48,7 +48,7 @@ export function HomeDiscoveryExtras() {
   const [activePlatformId, setActivePlatformId] = useState(STREAMING_PLATFORMS[0].id);
   const [trending, setTrending] = useState([]);
   const [newlyAdded, setNewlyAdded] = useState([]);
-  const [newlyType, setNewlyType] = useState("movie");
+  const [newlyType, setNewlyType] = useState("all");
   const [popular, setPopular] = useState([]);
   const [popularType, setPopularType] = useState("all");
 
@@ -156,6 +156,16 @@ export function HomeDiscoveryExtras() {
   useEffect(() => {
     getNewlyAddedTitles(newlyType).then(setNewlyAdded);
   }, [newlyType]);
+
+  useEffect(() => {
+    const onCatalogUpdated = () => {
+      getTrendingTitles().then(setTrending);
+      getPopularTitles(popularType).then(setPopular);
+      getNewlyAddedTitles(newlyType).then(setNewlyAdded);
+    };
+    window.addEventListener("moodmovie:catalog-updated", onCatalogUpdated);
+    return () => window.removeEventListener("moodmovie:catalog-updated", onCatalogUpdated);
+  }, [popularType, newlyType]);
 
   const handleRemoveContinue = (item, e) => {
     e.preventDefault();
@@ -297,7 +307,7 @@ export function HomeDiscoveryExtras() {
               </h2>
             </div>
             <div class="segmented-bar" role="group" aria-label="Filter newly added titles">
-              ${["movie", "tv", "all"].map((t) => html`
+              ${["all", "movie", "tv"].map((t) => html`
                 <button
                   key=${t}
                   type="button"

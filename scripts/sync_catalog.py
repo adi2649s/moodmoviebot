@@ -254,7 +254,11 @@ def hydrate_candidate(
 
     title = str(meta.get("name") or "").strip()
     plot = re.sub(r"\s+", " ", str(meta.get("description") or "")).strip()
-    if not title or len(plot) < 20:
+    if not title:
+        return None
+    if not plot and min_rating <= 0.0:
+        plot = f"{title} ({meta.get('year') or 'released'})"
+    if len(plot) < (4 if min_rating <= 0.0 else 20):
         return None
 
     year = _parse_year(meta) or today.year
@@ -271,19 +275,26 @@ def hydrate_candidate(
     if rating is not None:
         if rating < min_rating:
             return None
-    elif not (has_explicit_released and year >= today.year - 1):
+    elif min_rating > 0.0 and not (has_explicit_released and year >= today.year - 1):
         return None
 
     genres = _normalize_genres(meta.get("genres"), meta)
     if not genres:
-        return None
+        if min_rating <= 0.0:
+            genres = ["Drama"]
+        else:
+            return None
 
     poster = f"https://images.metahub.space/poster/medium/{imdb_id}/img"
     if not _url_ok(poster):
         raw_poster = str(meta.get("poster") or "").strip()
-        if not (raw_poster.startswith("https://") and _url_ok(raw_poster)):
+        if raw_poster.startswith("https://") and (_url_ok(raw_poster) or min_rating <= 0.0):
+            poster = raw_poster
+        elif min_rating <= 0.0:
+            # Allow metahub URL if transient HEAD check was throttled on explicit user add
+            poster = f"https://images.metahub.space/poster/medium/{imdb_id}/img"
+        else:
             return None
-        poster = raw_poster
 
     still = f"https://images.metahub.space/background/medium/{imdb_id}/img"
     if not _url_ok(still):

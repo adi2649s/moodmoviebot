@@ -13,7 +13,14 @@ export function SearchView({ initialQuery = "", initialType = "all", initialGenr
   const [results, setResults] = useState([]);
   const [visibleCount, setVisibleCount] = useState(60);
   const [loading, setLoading] = useState(false);
+  const [catalogTick, setCatalogTick] = useState(0);
   const totalCount = getStreamableCatalog().length;
+
+  useEffect(() => {
+    const onCatalogUpdated = () => setCatalogTick((n) => n + 1);
+    window.addEventListener("moodmovie:catalog-updated", onCatalogUpdated);
+    return () => window.removeEventListener("moodmovie:catalog-updated", onCatalogUpdated);
+  }, []);
 
   useEffect(() => {
     setQuery(initialQuery);
@@ -49,7 +56,7 @@ export function SearchView({ initialQuery = "", initialType = "all", initialGenr
       setLoading(false);
     });
     return () => { active = false; };
-  }, [query, typeFilter]);
+  }, [query, typeFilter, catalogTick]);
 
   const filteredResults = useMemo(() => {
     if (genreFilter === "All") return results;
@@ -92,14 +99,14 @@ export function SearchView({ initialQuery = "", initialType = "all", initialGenr
             />
           </div>
           <div class="segmented-bar" role="group" aria-label="Filter results by type">
-            ${["all", "movie", "tv"].map((t) => html`
+            ${["all", "movie", "tv", "new"].map((t) => html`
               <button
                 key=${t}
                 type="button"
                 class=${"seg-btn" + (typeFilter === t ? " is-active" : "")}
                 onClick=${() => setTypeFilter(t)}
               >
-                ${t === "all" ? "All" : t === "movie" ? "Movies" : "TV Shows"}
+                ${t === "all" ? "All" : t === "movie" ? "Movies" : t === "tv" ? "TV Shows" : "Newly Added"}
               </button>
             `)}
           </div>

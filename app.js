@@ -13,9 +13,9 @@
     const year = Number(movie.year);
     return Number.isFinite(year) && year > new Date().getFullYear();
   }
-  const movies = (Array.isArray(window.MOOD_MOVIES) ? window.MOOD_MOVIES : [])
+  let movies = (Array.isArray(window.MOOD_MOVIES) ? window.MOOD_MOVIES : [])
     .filter((movie) => !isUpcomingTitle(movie));
-  const catalog = new Map(movies.map((movie) => [movie.id, movie]));
+  let catalog = new Map(movies.map((movie) => [movie.id, movie]));
   const moodList = byId("mood-list");
   const moodButtons = Array.from(moodList.querySelectorAll("[data-mood]"));
   const moods = new Map(moodButtons.map((button) => [button.dataset.mood, {
@@ -886,8 +886,15 @@
   });
 
   function searchText(text) {
-    return text.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
+    return String(text || "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
       .replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  }
+
+  function phoneticText(text) {
+    return searchText(text)
+      .replace(/aa+/g, "a").replace(/ee+/g, "i").replace(/oo+/g, "u")
+      .replace(/bh/g, "b").replace(/dh/g, "d").replace(/kh/g, "k")
+      .replace(/ph/g, "f").replace(/sh/g, "s").replace(/v/g, "w");
   }
 
   function libraryRow(movie) {
@@ -916,9 +923,17 @@
     );
     byId("library-title").textContent = state.scope === "saved" ? "Your favorites" : "Find a title";
     const query = searchText(byId("title-search").value);
+    const pQuery = phoneticText(query);
     const list = byId("library-list");
-    const results = movies.filter((movie) => (state.scope === "all" || state.favorites.has(movie.id))
-      && searchText(movie.title).includes(query));
+    const results = movies.filter((movie) => {
+      if (!(state.scope === "all" || state.favorites.has(movie.id))) return false;
+      if (!query) return true;
+      return searchText(movie.title).includes(query)
+        || phoneticText(movie.title).includes(pQuery)
+        || String(movie.year || "") === query
+        || String(movie.tmdbId || "") === query
+        || String(movie.imdbId || "").toLowerCase() === query;
+    });
     if (results.length) {
       const visible = results.slice(0, 80).map(libraryRow);
       if (results.length > 80) {
@@ -1182,4 +1197,14 @@
   renderProfile();
   renderRecommendation(state.title, false);
   startMoodRhythm();
+
+  window.addEventListener("moodmovie:catalog-updated", () => {
+    movies = (Array.isArray(window.MOOD_MOVIES) ? window.MOOD_MOVIES : [])
+      .filter((movie) => !isUpcomingTitle(movie));
+    catalog = new Map(movies.map((movie) => [movie.id, movie]));
+    for (const [key, entry] of moods.entries()) {
+      entry.pool = movies.filter((m) => Array.isArray(m.moods) && m.moods[0] === key);
+    }
+    if (byId("library")?.open) renderLibrary();
+  });
 })();

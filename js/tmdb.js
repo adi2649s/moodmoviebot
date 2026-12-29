@@ -1,4 +1,5 @@
 import { isReleasedTitle } from "./release.js";
+import { advancedSearch } from "./searchEngine.js";
 
 const detailCache = new Map();
 const seasonCache = new Map();
@@ -57,7 +58,7 @@ export async function getPopularTitles(type = "all") {
   );
 }
 
-export async function getNewlyAddedTitles(type = "movie") {
+export async function getNewlyAddedTitles(type = "all") {
   const seen = new Set();
   const candidates = [];
   const list = getStreamableCatalog();
@@ -74,6 +75,7 @@ export async function getNewlyAddedTitles(type = "movie") {
     const aAdded = a.item.addedAt || "";
     const bAdded = b.item.addedAt || "";
     if (aAdded !== bAdded) return bAdded.localeCompare(aAdded);
+    if (Boolean(aAdded) && aAdded === bAdded) return b.idx - a.idx;
     const aRel = a.item.releaseDate || "";
     const bRel = b.item.releaseDate || "";
     if (aRel !== bRel) return bRel.localeCompare(aRel);
@@ -150,14 +152,21 @@ function normalizeSearch(text) {
 }
 
 export async function searchTitles(query, typeFilter = "all") {
-  const q = normalizeSearch(query);
-  return getStreamableCatalog().filter((item) => {
-    if (typeFilter !== "all" && item.type !== typeFilter) return false;
-    if (!q) return true;
-    return (
-      normalizeSearch(item.title).includes(q) ||
-      String(item.tmdbId) === q ||
-      item.genres.some((g) => normalizeSearch(g).includes(q))
-    );
-  });
+  if (typeof window.__refreshMoodCatalog === "function") {
+    await window.__refreshMoodCatalog();
+  }
+  const q = String(query || "").trim();
+  const scope = typeFilter === "movie" || typeFilter === "tv" || typeFilter === "anime" || typeFilter === "new"
+    ? typeFilter
+    : "all";
+  if (!q) {
+    return getStreamableCatalog().filter((item) => {
+      if (scope === "movie") return item.type === "movie";
+      if (scope === "tv") return item.type === "tv";
+      if (scope === "new") return Boolean(item.addedAt);
+      return true;
+    }).sort((a, b) => (b.addedAt || "").localeCompare(a.addedAt || ""));
+  }
+  const res = advancedSearch(q, { scope, maxMatches: 240, maxRelated: 0 });
+  return res.matches.map((entry) => entry.item);
 }

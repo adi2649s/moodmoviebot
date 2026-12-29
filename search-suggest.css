@@ -206,3 +206,106 @@
     width: calc(100% + 142px);
   }
 }
+
+/* Advanced search scope pills, recent chips, typo hint, and badges */
+.ss-scopes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 6px 8px 8px;
+  border-bottom: 1px solid var(--line);
+}
+
+.ss-scope-pill {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--input);
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 140ms var(--out), color 140ms var(--out), border-color 140ms var(--out);
+}
+.ss-scope-pill:hover {
+  color: var(--ink);
+  border-color: var(--control-line);
+}
+.ss-scope-pill.is-active {
+  background: var(--signal);
+  border-color: var(--signal);
+  color: #ffffff;
+}
+
+.ss-group-clear {
+  margin-left: auto;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 0 4px;
+}
+.ss-group-clear:hover { color: var(--ink); }
+
+.ss-recent-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 2px 10px 8px;
+}
+.ss-recent-chip {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--input);
+  color: var(--ink);
+  font-size: 11.5px;
+  cursor: pointer;
+}
+.ss-recent-chip:hover {
+  background: var(--selection);
+  border-color: var(--selection-line);
+}
+
+.ss-dym {
+  padding: 6px 10px 2px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.ss-dym-btn {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--signal);
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.ss-title-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.ss-badge {
+  flex: none;
+  padding: 1.5px 6px;
+  border-radius: 5px;
+  background: var(--input);
+  border: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.ss-badge.is-new {
+  background: color-mix(in srgb, var(--signal) 18%, transparent);
+  border-color: color-mix(in srgb, var(--signal) 48%, transparent);
+  color: var(--signal);
+}

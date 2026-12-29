@@ -689,7 +689,7 @@ class SpaHandler(SimpleHTTPRequestHandler):
 
     def end_headers(self):
         clean = self.path.split("?", 1)[0]
-        if clean.endswith((".js", ".mjs", ".css", ".html")) or "." not in Path(clean).name:
+        if clean.endswith((".js", ".mjs", ".css", ".html", ".json")) or "." not in Path(clean).name:
             self.send_header("Cache-Control", "no-store, no-cache, must-revalidate")
         elif clean.endswith((".webp", ".jpg", ".jpeg", ".png", ".svg", ".ttf", ".woff2")):
             self.send_header("Cache-Control", "public, max-age=86400")
@@ -793,6 +793,8 @@ class SpaHandler(SimpleHTTPRequestHandler):
             if parts[0] in ("robots.txt", "sitemap.xml"):
                 return True
             return target.suffix in (".html", ".js", ".css")
+        if parts == ("ai", "search_trained.json"):
+            return True
         return parts[0] in ("js", "assets")
 
     def _requires_auth_file(self, req_path: str) -> bool:
@@ -811,6 +813,15 @@ class SpaHandler(SimpleHTTPRequestHandler):
             return
         if req_path == "/api/auth/session" and not head:
             self._handle_auth_session()
+            return
+        if req_path == "/api/catalog/version" and not head:
+            ver = 0
+            for f in (ROOT / "catalog.js", ROOT / "ai" / "search_trained.json"):
+                try:
+                    ver = max(ver, int(f.stat().st_mtime_ns // 1_000_000))
+                except OSError:
+                    pass
+            self._send_json(200, {"version": ver})
             return
         is_navigation = (
             "." not in Path(req_path).name
@@ -1157,10 +1168,17 @@ class SpaHandler(SimpleHTTPRequestHandler):
             f"script-src 'self' 'nonce-{csp_nonce}'",
             1,
         )
+        catalog_ver = 0
+        for f in (ROOT / "catalog.js", ROOT / "ai" / "search_trained.json"):
+            try:
+                catalog_ver = max(catalog_ver, int(f.stat().st_mtime_ns // 1_000_000))
+            except OSError:
+                pass
         app_cfg = {
             "hasProbeApi": True,
             "hasChatApi": HAS_COMPANION,
             "hasAuthApi": True,
+            "catalogVersion": catalog_ver,
             "googleClientId": client_id,
             "csrfToken": _issue_csrf_token(),
             "gisNonce": _issue_gis_nonce(),
