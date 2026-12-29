@@ -50,7 +50,8 @@ CURATED_ENTITY_HINTS: list[tuple[list[str], list[str]]] = [
 def norm(text: str) -> str:
     raw = unicodedata.normalize("NFKD", str(text or ""))
     raw = "".join(ch for ch in raw if not unicodedata.combining(ch))
-    return re.sub(r"\s+", " ", raw.lower().replace("’", "'").replace("'", "")).strip()
+    raw = raw.replace("&", " and ").replace("’", "'").replace("'", "")
+    return re.sub(r"\s+", " ", raw.lower()).strip()
 
 
 def load_catalog() -> list[dict]:
@@ -115,6 +116,17 @@ def train_search_bundle() -> dict:
             tags.extend(["hindi", "indian", "bollywood"])
         if any(g.lower() == "anime" for g in (item.get("genres") or [])) or "japanese" in plot_l or "tokyo" in plot_l:
             tags.append("anime")
+
+        # Tag recently added items & genres/years so new releases rank immediately
+        if item.get("addedAt"):
+            tags.extend(["new", "recent", "newly added"])
+        yr_str = str(item.get("year") or "").strip()
+        if yr_str:
+            tags.append(yr_str)
+        for g in (item.get("genres") or [])[:4]:
+            ng = norm(g)
+            if ng:
+                tags.append(ng)
 
         # Initialism acronym for multi-word titles (e.g. "lotr", "smzs", "tnbc")
         words = [w for w in re.split(r"[^a-z0-9]+", nt) if w]
