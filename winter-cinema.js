@@ -690,6 +690,18 @@
     const stage = byId("hero-exhibit");
     const reel = byId("poster-reel");
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    function isReducedMotion() {
+      const pref = document.documentElement.dataset.motionPref;
+      if (pref === "reduced") return true;
+      if (pref === "full") return false;
+      return reduced.matches;
+    }
+    function isSnowEnabled() {
+      return document.documentElement.dataset.snow !== "off" && document.documentElement.dataset.tv !== "on";
+    }
+    function isTvMode() {
+      return document.documentElement.dataset.tv === "on";
+    }
     const pickTime = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--pick-time")) || 360;
     const useThree = Boolean(T && css3d);
     const camera = useThree ? new T.PerspectiveCamera(36, 1, .1, 5000) : null;
@@ -751,6 +763,8 @@
       const size = list.length;
       const nextActive = new Set();
 
+      const tv = isTvMode();
+      const maxArc = tv ? 2.2 : 2.65;
       if (size > 0) {
         const center = Math.round(position);
         const seenIdx = new Set();
@@ -773,7 +787,7 @@
             bg.referrerPolicy = "no-referrer";
             bg.src = rec.movie.still;
           }
-          if (amount >= 2.65) continue;
+          if (amount >= maxArc) continue;
 
           nextActive.add(rec);
           rec._d = d;
@@ -809,16 +823,16 @@
           rec.button.setAttribute("aria-hidden", "false");
         }
         if (!rec.img.hasAttribute("src")) rec.img.src = rec.movie.poster;
-        const reach = Math.min(amount, 1) + Math.max(0, amount - 1) * .80;
+        const reach = Math.min(amount, 1) + Math.max(0, amount - 1) * (tv ? .86 : .80);
         const x = Math.sign(d) * stride * reach;
-        const y = -Math.min(amount, 2.3) * height * .043;
-        const z = -frontHeight * (.24 * amount + .046 * amount * amount);
-        const yaw = -Math.sign(d) * Math.min(amount * .64, 1.06);
-        const roll = -clamp(d, -2.3, 2.3) * .075 + lean * Math.max(0, 1 - amount / 2.65);
+        const y = -Math.min(amount, 2.3) * height * (tv ? .026 : .043);
+        const z = -frontHeight * ((tv ? .22 : .24) * amount + .046 * amount * amount);
+        const yaw = -Math.sign(d) * Math.min(amount * (tv ? .48 : .64), tv ? .82 : 1.06);
+        const roll = -clamp(d, -2.3, 2.3) * (tv ? .035 : .075) + lean * Math.max(0, 1 - amount / maxArc);
         const [pw, ph] = rec.movie.posterSize || [500, 750];
         const posterRatio = pw / ph;
         const scale = frontHeight * posterRatio / 200;
-        rec.button.style.opacity = String(clamp((2.65 - amount) * 1.7, 0, 1) * (1 - Math.min(.21, amount * .09)));
+        rec.button.style.opacity = String(clamp((maxArc - amount) * 1.7, 0, 1) * (1 - Math.min(tv ? .32 : .21, amount * (tv ? .14 : .09))));
         rec.button.dataset.front = String(rec.movie.id === selected);
         if (rec.object) {
           rec.object.position.set(x, y, z);
@@ -838,10 +852,11 @@
       if (renderer) renderer.render(scene, camera);
     }
     function resize() {
+      const tv = isTvMode();
       width = Math.max(1, stage.clientWidth);
       height = Math.max(1, stage.clientHeight);
-      frontHeight = Math.min(height * .87, width * .77);
-      stride = Math.min(width * .274, frontHeight * .59);
+      frontHeight = tv ? Math.min(height * .91, width * .66) : Math.min(height * .87, width * .77);
+      stride = tv ? Math.min(width * .31, frontHeight * .68) : Math.min(width * .274, frontHeight * .59);
       if (renderer) {
         renderer.setSize(width, height);
         camera.aspect = width / height;
@@ -859,7 +874,7 @@
     function settle(landing, instantly) {
       cancelSpin();
       goal = landing;
-      if (instantly || reduced.matches || suspended || document.hidden || !visible || Math.abs(landing - position) < .001) {
+      if (instantly || isReducedMotion() || suspended || document.hidden || !visible || Math.abs(landing - position) < .001) {
         position = landing;
         render();
         return;
@@ -886,7 +901,7 @@
       if (list.length > 1) choose(goal + direction, announce);
     }
     function mayRoll() {
-      return !reduced.matches && !suspended && !document.hidden && visible && !hovered && !drag &&
+      return !isTvMode() && !isReducedMotion() && !suspended && !document.hidden && visible && !hovered && !drag &&
         list.length > 1 && !reel.contains(document.activeElement) && !document.querySelector("dialog[open]");
     }
     function restartIdle() {
@@ -895,11 +910,13 @@
     }
     let scrolling = false, scrollPauseTimer = 0;
     function updateMotion() {
-      document.documentElement.dataset.motion = reduced.matches ? "paused" : "running";
-      const canAnimate = !reduced.matches && !suspended && !document.hidden && !scrolling;
+      const reducedNow = isReducedMotion();
+      const snowNow = isSnowEnabled();
+      document.documentElement.dataset.motion = reducedNow ? "paused" : "running";
+      const canAnimate = !reducedNow && !suspended && !document.hidden && !scrolling;
       const reelActive = canAnimate && visible && !document.querySelector("dialog[open]");
-      snow.setRunning(canAnimate);
-      drift.setRunning(canAnimate);
+      snow.setRunning(canAnimate && snowNow);
+      drift.setRunning(canAnimate && snowNow);
       if (!reelActive && !drag) settle(goal, true);
       restartIdle();
     }
@@ -981,7 +998,7 @@
       }
       position = drag.start - dx / Math.max(65, stride);
       dragLean = clamp(-dx / width, -.13, .13);
-      if (!reduced.matches && !dragFrame) {
+      if (!isReducedMotion() && !dragFrame) {
         dragFrame = requestAnimationFrame(() => {
           dragFrame = 0;
           if (drag) render(dragLean);
@@ -1040,7 +1057,7 @@
       if (event.cancelable) event.preventDefault();
       position = touchDrag.start - dx / Math.max(55, stride);
       dragLean = clamp(-dx / width, -.13, .13);
-      if (!reduced.matches && !dragFrame) {
+      if (!isReducedMotion() && !dragFrame) {
         dragFrame = requestAnimationFrame(() => {
           dragFrame = 0;
           if (touchDrag) render(dragLean);
@@ -1096,6 +1113,11 @@
     }, { passive: true });
     const dialogs = new MutationObserver(updateMotion);
     document.querySelectorAll("dialog").forEach((dialog) => dialogs.observe(dialog, { attributes: true, attributeFilter: ["open"] }));
+    const prefsObserver = new MutationObserver(() => {
+      updateMotion();
+      resize();
+    });
+    prefsObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["data-motion-pref", "data-snow", "data-tv"] });
     const visibility = window.IntersectionObserver && new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting && entry.intersectionRatio >= .15;
       if (!visible && !drag) settle(goal, true);
@@ -1114,6 +1136,7 @@
       drift.setRunning(false);
       if (!event.persisted) {
         dialogs.disconnect();
+        prefsObserver.disconnect();
         visibility?.disconnect();
         size?.disconnect();
         snow.dispose();

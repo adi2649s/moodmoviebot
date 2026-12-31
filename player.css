@@ -7,20 +7,22 @@ body.is-subview #snow-bank-wrap {
   display: none !important;
 }
 
-/* Segmented controls matching MoodMovieBot's .reel-scope pill bar */
+/* Segmented controls matching MoodMovieBot's tactile glass pill bar */
 .segmented-bar {
   display: inline-flex;
   align-items: center;
-  gap: 2px;
-  padding: 3px;
+  gap: 3px;
+  padding: 4px;
   border-radius: var(--radius-pill);
-  border: 1px solid var(--control-line);
-  background: var(--surface);
+  border: 1px solid var(--glass-edge);
+  background: var(--input);
+  box-shadow: var(--skeu-well);
 }
 .seg-btn {
   min-height: 34px;
   padding: 6px 14px;
   border-radius: var(--radius-pill);
+  border: 1px solid transparent;
   font-size: var(--text-small);
   font-weight: 600;
   color: var(--muted);
@@ -30,22 +32,27 @@ body.is-subview #snow-bank-wrap {
   color: var(--ink);
 }
 .seg-btn.is-active {
-  background: var(--selection);
-  color: var(--signal);
-  box-shadow: inset 0 0 0 1px var(--selection-line);
+  background: var(--skeu-btn-red);
+  color: #fff;
+  border-color: rgb(255 135 142 / 48%);
+  box-shadow: var(--skeu-crimson);
 }
 
-/* Header search & settings matching .theme-switch / .nav-action */
+/* Header search & settings matching recessed hardware well + raised icon dial */
 .header-search {
   display: flex;
   align-items: center;
   gap: 8px;
   height: 38px;
-  padding: 0 12px;
-  border: 1px solid var(--line);
+  padding: 0 13px;
+  border: 1px solid var(--control-line);
   border-radius: var(--radius-pill);
   background: var(--input);
-  width: clamp(170px, 17vw, 240px);
+  box-shadow: var(--skeu-well);
+  flex: 0 1 clamp(150px, 14vw, 220px);
+  width: auto;
+  min-width: 120px;
+  max-width: 220px;
 }
 .header-search .od-icon {
   --od-icon-size: 15px;
@@ -62,7 +69,8 @@ body.is-subview #snow-bank-wrap {
   outline: none;
 }
 .header-search:focus-within {
-  border-color: var(--control-line);
+  border-color: var(--selection-line);
+  box-shadow: var(--skeu-well), var(--skeu-led);
 }
 .settings-btn {
   width: 38px;
@@ -351,11 +359,12 @@ body.is-subview #snow-bank-wrap {
   scrollbar-width: none;
   padding: 14px 18px;
   margin-bottom: 16px;
-  border-radius: 16px;
-  border: 1px solid rgb(255 255 255 / 10%);
-  background: linear-gradient(180deg, rgb(32 32 37 / 78%), rgb(22 22 26 / 90%));
-  backdrop-filter: blur(14px);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 8%), 0 10px 26px rgb(0 0 0 / 28%);
+  border-radius: 18px;
+  border: 1px solid var(--glass-edge);
+  background: var(--skeu-surface);
+  -webkit-backdrop-filter: blur(18px) saturate(1.2);
+  backdrop-filter: blur(18px) saturate(1.2);
+  box-shadow: var(--skeu-raised);
   -webkit-overflow-scrolling: touch;
 }
 .provider-pills::-webkit-scrollbar {
@@ -370,14 +379,14 @@ body.is-subview #snow-bank-wrap {
   min-height: 44px;
   padding: 0 16px;
   border-radius: var(--radius-pill);
-  border: 1px solid rgb(255 255 255 / 11%);
-  background: linear-gradient(160deg, rgb(44 44 50 / 72%), rgb(26 26 30 / 88%));
+  border: 1px solid var(--control-line);
+  background: var(--skeu-btn);
   color: var(--muted);
   font-family: var(--typewriter);
   font-size: var(--text-small);
   font-weight: 700;
   white-space: nowrap;
-  box-shadow: 0 4px 10px rgb(0 0 0 / 22%), inset 0 1px 0 rgb(255 255 255 / 9%);
+  box-shadow: var(--skeu-raised-sm);
   transition: transform 180ms var(--out), border-color var(--hover-time), background 180ms var(--out), color var(--hover-time), box-shadow 180ms var(--out);
 }
 .provider-pill.is-icon-only {
@@ -410,14 +419,14 @@ body.is-subview #snow-bank-wrap {
   height: 28px;
   flex: none;
   color: var(--prov-color, var(--brand));
-  filter: drop-shadow(0 0 8px color-mix(in srgb, var(--prov-color, var(--brand)) 60%, transparent));
+  filter: drop-shadow(0 2px 4px rgb(0 0 0 / 50%));
 }
 .provider-pill-dot {
   width: 9px;
   height: 9px;
   border-radius: 50%;
   background: var(--prov-color, var(--brand));
-  box-shadow: 0 0 10px color-mix(in srgb, var(--prov-color, var(--brand)) 70%, transparent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--prov-color, var(--brand)) 28%, transparent);
   flex: none;
 }
 @media (max-width: 680px) {
@@ -672,7 +681,8 @@ body.is-subview #snow-bank-wrap {
 .server-dropdown-trigger {
   min-height: 42px;
   padding: 8px 14px;
-  border-left: 3px solid var(--provider-color);
+  border-color: color-mix(in srgb, var(--provider-color) 46%, var(--control-line));
+  background: linear-gradient(176deg, color-mix(in srgb, var(--provider-color) 14%, var(--surface-up)), var(--surface));
 }
 .dropdown-provider-name {
   font-weight: 650;
@@ -698,10 +708,12 @@ body.is-subview #snow-bank-wrap {
   right: 0;
   z-index: 20;
   width: min(370px, calc(100vw - 32px));
-  border-radius: var(--radius);
-  border: 1px solid var(--line);
-  background: var(--surface);
-  box-shadow: var(--panel-shadow);
+  border-radius: 16px;
+  border: 1px solid var(--glass-edge);
+  background: var(--glass-panel);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.25);
+  backdrop-filter: blur(var(--glass-blur)) saturate(1.25);
+  box-shadow: var(--panel-shadow), inset 0 1px 0 var(--glass-highlight);
   overflow: hidden;
 }
 .dropdown-menu-header {
@@ -739,7 +751,7 @@ body.is-subview #snow-bank-wrap {
 }
 .dropdown-option.is-active {
   background: var(--selection);
-  box-shadow: inset 3px 0 0 var(--provider-color);
+  box-shadow: inset 0 0 0 1px var(--selection-line);
 }
 .dropdown-option.is-offline {
   opacity: 0.55;
@@ -758,6 +770,21 @@ body.is-subview #snow-bank-wrap {
   font-size: 11px;
   font-weight: 600;
   color: var(--signal);
+}
+.sync-tag {
+  padding: 1px 6px;
+  border-radius: var(--radius-pill);
+  border: 1px solid color-mix(in srgb, #10b981 42%, transparent);
+  background: color-mix(in srgb, #10b981 12%, transparent);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: #34d399;
+}
+:root[data-theme="light"] .sync-tag {
+  color: #047857;
+  border-color: rgb(16 185 129 / 45%);
+  background: rgb(16 185 129 / 10%);
 }
 .dropdown-opt-right {
   display: inline-flex;
@@ -802,9 +829,8 @@ body.is-subview #snow-bank-wrap {
   padding: 10px 14px;
   margin-bottom: var(--s3);
   border-radius: var(--radius-sm);
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-left: 3px solid var(--provider-color, var(--gold));
+  background: linear-gradient(170deg, color-mix(in srgb, var(--provider-color, var(--gold)) 11%, var(--surface)), var(--surface));
+  border: 1px solid color-mix(in srgb, var(--provider-color, var(--gold)) 36%, var(--line));
   font-size: var(--text-small);
   color: var(--muted);
 }
@@ -852,11 +878,11 @@ body.is-theater .site-header:hover {
   width: min(1720px, calc(100% - 32px));
 }
 .cinema-stage {
-  border-radius: var(--radius);
+  border-radius: 18px;
   overflow: hidden;
-  border: 1px solid var(--line);
-  background: #070709;
-  box-shadow: var(--panel-shadow);
+  border: 1px solid var(--glass-edge);
+  background: #060608;
+  box-shadow: 0 28px 68px rgb(0 0 0 / 70%), inset 0 1px 0 rgb(255 255 255 / 14%);
 }
 .player-frame-wrap {
   position: relative;
@@ -934,9 +960,9 @@ body.is-theater .site-header:hover {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 11px 16px;
-  background: var(--surface);
-  border-top: 1px solid var(--line);
+  padding: 12px 16px;
+  background: var(--skeu-surface);
+  border-top: 1px solid var(--glass-edge);
   font-size: var(--text-small);
   color: var(--muted);
 }
@@ -960,9 +986,12 @@ body.is-theater .site-header:hover {
 .watch-episodes {
   margin-top: var(--s6);
   padding: var(--s5);
-  border-radius: var(--radius);
-  background: var(--surface);
-  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--skeu-surface);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  border: 1px solid var(--glass-edge);
+  box-shadow: var(--skeu-raised);
 }
 .watch-episodes-head {
   display: flex;
@@ -1004,17 +1033,19 @@ body.is-theater .site-header:hover {
   gap: 10px;
   padding: 9px 12px;
   border-radius: var(--radius-sm);
-  border: 1px solid var(--line);
-  background: var(--input);
+  border: 1px solid var(--control-line);
+  background: var(--skeu-btn);
   text-align: left;
-  min-height: 42px;
+  min-height: 44px;
+  box-shadow: var(--skeu-raised-sm);
 }
 .episode-tile:hover {
-  border-color: var(--control-line);
+  border-color: var(--selection-line);
 }
 .episode-tile.is-current {
   border-color: var(--selection-line);
-  background: var(--selection);
+  background: var(--accent-active-bg);
+  box-shadow: var(--skeu-press);
 }
 .ep-num {
   font-family: var(--typewriter);
@@ -1153,15 +1184,16 @@ body.is-theater .site-header:hover {
   grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr));
 }
 .detail-rec-card {
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--surface);
-  transition: border-color var(--hover-time), transform var(--depth-time) var(--out);
+  border: 1px solid var(--glass-edge);
+  border-radius: 16px;
+  background: var(--skeu-surface);
+  box-shadow: var(--skeu-raised-sm);
+  transition: border-color var(--hover-time), transform var(--depth-time) var(--out), box-shadow var(--depth-time) var(--out);
 }
 .detail-rec-card:hover {
-  border-color: var(--control-line);
+  border-color: var(--selection-line);
   transform: translateY(-2px);
-  box-shadow: 0 14px 28px rgb(0 0 0 / 28%);
+  box-shadow: var(--skeu-raised);
 }
 .detail-rec-link {
   display: grid;
@@ -1253,9 +1285,10 @@ body.is-theater .site-header:hover {
   color: var(--subtle);
 }
 .detail-episode-list {
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--surface);
+  border: 1px solid var(--glass-edge);
+  border-radius: 18px;
+  background: var(--skeu-surface);
+  box-shadow: var(--skeu-raised);
   overflow: hidden;
 }
 .detail-episode-row {

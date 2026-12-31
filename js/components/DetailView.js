@@ -34,6 +34,8 @@ export function DetailView({ type, tmdbId }) {
         type: data.type,
         title: data.title,
         year: data.year,
+        rating: data.rating,
+        poster: data.poster || "",
         genres: data.genres || [],
         plot: data.plot || ""
       });
@@ -261,6 +263,8 @@ export function DetailView({ type, tmdbId }) {
                     type: details.type,
                     title: details.title,
                     year: details.year,
+                    rating: details.rating,
+                    poster: details.poster || "",
                     genres: details.genres || [],
                     plot: details.plot || ""
                   })}

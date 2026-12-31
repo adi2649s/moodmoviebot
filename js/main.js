@@ -1,17 +1,16 @@
 import { html, render, useState, useEffect } from "./ui.js";
 import { parseRoute, subscribeRoute, navigate } from "./router.js";
-import { ORDERED_PROVIDERS } from "./providers.js";
-import {
-  getPreferredProvider,
-  setPreferredProvider,
-  resolveInitialProvider,
-  clearUserStorage
-} from "./storage.js";
-import { DetailView } from "./components/DetailView.js";
-import { WatchPlayer } from "./components/WatchPlayer.js";
+import { clearUserStorage } from "./storage.js";
+import "./settings.js?v=3";
+import { initTvMode } from "./tvMode.js?v=1";
+import { DetailView } from "./components/DetailView.js?v=2";
+import { WatchPlayer } from "./components/WatchPlayer.js?v=10";
 import { SearchView } from "./components/SearchView.js";
+import { ReelsView } from "./components/ReelsView.js?v=7";
+import { PartyLobbyView } from "./components/PartyLobbyView.js?v=8";
+import { SettingsDialogContent } from "./components/SettingsDialog.js?v=4";
 import { HomeDiscoveryExtras } from "./components/HomeDiscoveryExtras.js";
-import { ChatCompanion } from "./components/ChatCompanion.js";
+import { ChatCompanion } from "./components/ChatCompanion.js?v=2";
 import { LoginView } from "./components/LoginView.js";
 import { setActiveChatMovie } from "./chatBus.js";
 import { reloadTrainedBundle } from "./searchEngine.js";
@@ -33,6 +32,7 @@ function SpaShell() {
     if (snowEl) snowEl.hidden = !isHome;
     if (snowBankWrap) snowBankWrap.hidden = !isHome;
     document.body.classList.toggle("is-subview", !isHome);
+    document.body.classList.toggle("is-reels", route.view === "reels");
 
     const headerSearchInput = document.getElementById("header-search-input");
     if (headerSearchInput) {
@@ -44,6 +44,11 @@ function SpaShell() {
       document.getElementById("discover-nav")?.setAttribute("aria-current", "page");
       document.title = "MoodMovieBot · Discover & Stream";
       setActiveChatMovie(null);
+    } else if (route.view === "reels") {
+      document.getElementById("reels-nav")?.setAttribute("aria-current", "page");
+    } else if (route.view === "party" || (route.view === "watch" && route.party)) {
+      document.getElementById("party-nav")?.setAttribute("aria-current", "page");
+      if (route.view === "party") setActiveChatMovie(null);
     } else if (route.view === "search") {
       document.getElementById("search-nav")?.setAttribute("aria-current", "page");
       setActiveChatMovie(null);
@@ -57,6 +62,7 @@ function SpaShell() {
       season=${route.season}
       episode=${route.episode}
       serverParam=${route.server}
+      partyCode=${route.party}
     />`;
   }
 
@@ -66,6 +72,20 @@ function SpaShell() {
 
   if (route.view === "search") {
     return html`<${SearchView} initialQuery=${route.query} initialType=${route.type} initialGenre=${route.genre} />`;
+  }
+
+  if (route.view === "reels") {
+    return html`<${ReelsView} initialGenre=${route.genre} initialType=${route.type} initialTmdbId=${route.tmdbId} />`;
+  }
+
+  if (route.view === "party") {
+    return html`<${PartyLobbyView}
+      code=${route.code}
+      initialType=${route.type}
+      initialTmdbId=${route.tmdbId}
+      initialSeason=${route.season}
+      initialEpisode=${route.episode}
+    />`;
   }
 
   if (route.view === "not-found") {
@@ -146,9 +166,9 @@ async function ensureDashboardBooted() {
       catalogSrc,
       "assets/three/three.min.js",
       "assets/three/css3d.js",
-      "winter-cinema.js?v=12",
+      "winter-cinema.js?v=14",
       "js/heroFeature.js?v=9",
-      "app.js?v=10"
+      "app.js?v=11"
     ];
     for (const src of scripts) {
       await loadScriptSequential(src);
@@ -348,6 +368,24 @@ function mountApp() {
     subscribeRoute(() => setNavOpen(false));
   }
 
+  // Reels nav link -> /reels
+  const reelsNav = document.getElementById("reels-nav");
+  if (reelsNav) {
+    reelsNav.addEventListener("click", (e) => {
+      e.preventDefault();
+      navigate("/reels");
+    });
+  }
+
+  // Watch Party nav link -> /party
+  const partyNav = document.getElementById("party-nav");
+  if (partyNav) {
+    partyNav.addEventListener("click", (e) => {
+      e.preventDefault();
+      navigate("/party");
+    });
+  }
+
   // Search nav link -> /search
   const searchNav = document.getElementById("search-nav");
   if (searchNav) {
@@ -396,39 +434,35 @@ function mountApp() {
     });
   }
 
-  // Settings / Default Server modal
+  // Settings center modal
   const settingsBtn = document.getElementById("settings-open");
   const settingsDialog = document.getElementById("settings-dialog");
-  const defaultServerSelect = document.getElementById("default-server-select");
-  const settingsForm = document.getElementById("settings-form");
+  const settingsRoot = document.getElementById("settings-root");
 
-  if (defaultServerSelect) {
-    defaultServerSelect.replaceChildren(
-      ...ORDERED_PROVIDERS.map((p, idx) => {
-        const opt = document.createElement("option");
-        opt.value = p.id;
-        opt.textContent = `${idx + 1}. ${p.name} (${p.quality})`;
-        return opt;
-      })
-    );
+  if (settingsRoot) {
+    render(html`<${SettingsDialogContent} dialogId="settings-dialog" />`, settingsRoot);
   }
 
   if (settingsBtn && settingsDialog) {
     settingsBtn.addEventListener("click", () => {
-      if (defaultServerSelect) defaultServerSelect.value = getPreferredProvider();
-      if (!settingsDialog.open) settingsDialog.showModal();
+      if (!settingsDialog.open) {
+        settingsDialog.showModal();
+        document.body.classList.add("modal-open");
+        const activeTab = settingsDialog.querySelector('.settings-tab[aria-selected="true"]');
+        activeTab?.focus({ preventScroll: true });
+      }
+    });
+    settingsDialog.addEventListener("close", () => {
+      const otherOpen = document.querySelector("dialog[open]");
+      document.body.classList.toggle("modal-open", Boolean(otherOpen));
+      if (!otherOpen && settingsBtn.isConnected) {
+        settingsBtn.focus({ preventScroll: true });
+      }
     });
   }
 
-  if (settingsForm && settingsDialog) {
-    settingsForm.addEventListener("submit", (e) => {
-      e.preventDefault();
-      if (defaultServerSelect) setPreferredProvider(defaultServerSelect.value);
-      settingsDialog.close();
-      // Refresh current route smoothly
-      navigate(location.pathname + location.search, { replace: true, scroll: false });
-    });
-  }
+  // Initialize TV Mode switcher, remote hints, and spatial D-pad navigation
+  initTvMode();
 
   // Global "/" shortcut to jump to search
   window.addEventListener("keydown", (event) => {

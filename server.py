@@ -40,6 +40,7 @@ from gsheets_sync import (
     append_login_to_google_sheet,
     mark_logout_in_google_sheet,
 )
+from party_rooms import PARTY_MANAGER, normalize_code
 
 try:
     from ai.companion import (
@@ -470,6 +471,11 @@ RATE_LIMITS = {
     "/api/recommendations": (30, 60),
     "/api/auth/google": (20, 60),
     "/api/auth/logout": (20, 60),
+    "/api/party/create": (20, 60),
+    "/api/party/join": (40, 60),
+    "/api/party/control": (120, 60),
+    "/api/party/chat": (60, 60),
+    "/api/party/leave": (40, 60),
 }
 BODY_LIMITS = {
     "/api/providers/probe": 65536,
@@ -478,6 +484,11 @@ BODY_LIMITS = {
     "/api/recommendations": 32768,
     "/api/auth/google": 16384,
     "/api/auth/logout": 4096,
+    "/api/party/create": 16384,
+    "/api/party/join": 8192,
+    "/api/party/control": 16384,
+    "/api/party/chat": 4096,
+    "/api/party/leave": 4096,
 }
 _HITS: dict = {}
 _HITS_LOCK = threading.Lock()
@@ -669,7 +680,7 @@ def probe_single_provider(target: dict) -> dict:
 
 
 HANDLED_ROUTE_RE = re.compile(
-    r"^/(?:(?:movie|tv)/[^/.]+|watch/(?:movie|tv)/[^/.]+(?:/\d+(?:/\d+)?)?|search|login)/?$",
+    r"^/(?:(?:movie|tv)/[^/.]+|watch/(?:movie|tv)/[^/.]+(?:/\d+(?:/\d+)?)?|party(?:/[^/.]+)?|search|reels|login)/?$",
     re.IGNORECASE,
 )
 
@@ -747,6 +758,11 @@ class SpaHandler(SimpleHTTPRequestHandler):
             "/api/recommendations": self._handle_recommendations,
             "/api/auth/google": self._handle_auth_google,
             "/api/auth/logout": self._handle_auth_logout,
+            "/api/party/create": self._handle_party_create,
+            "/api/party/join": self._handle_party_join,
+            "/api/party/control": self._handle_party_control,
+            "/api/party/chat": self._handle_party_chat,
+            "/api/party/leave": self._handle_party_leave,
         }
         if not self._trusted_request():
             self._send_json(403, {"error": "Forbidden"})
@@ -813,6 +829,12 @@ class SpaHandler(SimpleHTTPRequestHandler):
             return
         if req_path == "/api/auth/session" and not head:
             self._handle_auth_session()
+            return
+        if req_path == "/api/party/state" and not head:
+            self._handle_party_state()
+            return
+        if req_path == "/api/party/events" and not head:
+            self._handle_party_events()
             return
         if req_path == "/api/catalog/version" and not head:
             ver = 0
@@ -960,6 +982,8 @@ class SpaHandler(SimpleHTTPRequestHandler):
         self.end_headers()
 
         use_llm = bool(self._current_session() or self._is_direct_loopback())
+        chat_mode = str(payload.get("mode") or "auto").strip().lower()
+        spoiler_free = bool(payload.get("spoilerFree", True))
         try:
             for event in stream_chat_events(
                 user_message=message,
@@ -968,6 +992,8 @@ class SpaHandler(SimpleHTTPRequestHandler):
                 model_name=str(payload.get("model") or DEFAULT_MODEL),
                 force_web=bool(payload.get("forceWeb", False)),
                 use_llm=use_llm,
+                chat_mode=chat_mode,
+                spoiler_free=spoiler_free,
             ):
                 line = f"data: {json.dumps(event, ensure_ascii=False)}\n\n".encode("utf-8")
                 self.wfile.write(line)
@@ -1205,6 +1231,128 @@ class SpaHandler(SimpleHTTPRequestHandler):
         if not head:
             self.wfile.write(payload)
 
+    def _handle_party_create(self):
+        payload = self._read_json_body()
+        if payload is None:
+            self._send_json(400, {"error": "Invalid JSON payload"})
+            return
+        session = self._current_session()
+        host_name = str(payload.get("name") or (session or {}).get("name") or "Host")
+        host_sub = str((session or {}).get("sub") or "")
+        media = payload.get("media") if isinstance(payload.get("media"), dict) else {}
+        try:
+            res = PARTY_MANAGER.create_room(host_name=host_name, host_sub=host_sub, media=media)
+            self._send_json(200, res)
+        except ValueError as err:
+            self._send_json(400, {"error": str(err)})
+
+    def _handle_party_join(self):
+        payload = self._read_json_body()
+        if payload is None:
+            self._send_json(400, {"error": "Invalid JSON payload"})
+            return
+        code = normalize_code(str(payload.get("code") or ""))
+        if not code:
+            self._send_json(400, {"error": "Room code is required."})
+            return
+        session = self._current_session()
+        member_name = str(payload.get("name") or (session or {}).get("name") or "")
+        member_sub = str((session or {}).get("sub") or "")
+        try:
+            res = PARTY_MANAGER.join_room(
+                code=code,
+                member_name=member_name,
+                member_sub=member_sub,
+                existing_member_id=str(payload.get("memberId") or ""),
+                admin_token=str(payload.get("adminToken") or ""),
+            )
+            if not res:
+                self._send_json(404, {"error": "Room code not found or the party has ended."})
+                return
+            self._send_json(200, res)
+        except ValueError as err:
+            self._send_json(409, {"error": str(err)})
+
+    def _handle_party_control(self):
+        payload = self._read_json_body()
+        if payload is None:
+            self._send_json(400, {"error": "Invalid JSON payload"})
+            return
+        code = normalize_code(str(payload.get("code") or ""))
+        if not code:
+            self._send_json(400, {"error": "Room code is required."})
+            return
+        session = self._current_session()
+        data = payload.get("data") if isinstance(payload.get("data"), dict) else {}
+        status, body = PARTY_MANAGER.control_room(
+            code=code,
+            admin_token=str(payload.get("adminToken") or ""),
+            user_sub=str((session or {}).get("sub") or ""),
+            action=str(payload.get("action") or ""),
+            data=data,
+        )
+        self._send_json(status, body)
+
+    def _handle_party_chat(self):
+        payload = self._read_json_body()
+        if payload is None:
+            self._send_json(400, {"error": "Invalid JSON payload"})
+            return
+        code = normalize_code(str(payload.get("code") or ""))
+        status, body = PARTY_MANAGER.post_chat(
+            code=code,
+            member_id=str(payload.get("memberId") or ""),
+            kind=str(payload.get("kind") or "chat"),
+            text=str(payload.get("text") or ""),
+            emoji=str(payload.get("emoji") or ""),
+        )
+        self._send_json(status, body)
+
+    def _handle_party_leave(self):
+        payload = self._read_json_body()
+        if payload is None:
+            self._send_json(400, {"error": "Invalid JSON payload"})
+            return
+        code = normalize_code(str(payload.get("code") or ""))
+        left = PARTY_MANAGER.leave_room(code=code, member_id=str(payload.get("memberId") or ""))
+        self._send_json(200, {"ok": left})
+
+    def _handle_party_state(self):
+        qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+        code = normalize_code((qs.get("code") or [""])[0])
+        if not code:
+            self._send_json(400, {"error": "Room code required."})
+            return
+        snap = PARTY_MANAGER.get_snapshot(code)
+        if not snap:
+            self._send_json(404, {"error": "Room not found or expired."})
+            return
+        self._send_json(200, {"room": snap})
+
+    def _handle_party_events(self):
+        qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+        code = normalize_code((qs.get("code") or [""])[0])
+        member_id = str((qs.get("memberId") or [""])[0])[:48]
+        if not code:
+            self._send_json(400, {"error": "Room code required."})
+            return
+        try:
+            self.connection.settimeout(None)
+        except OSError:
+            pass
+        self.send_response(200)
+        self.send_header("Content-Type", "text/event-stream; charset=utf-8")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Accel-Buffering", "no")
+        self.end_headers()
+        try:
+            for ev_name, payload in PARTY_MANAGER.stream_room_events(code, member_id=member_id):
+                chunk = f"event: {ev_name}\ndata: {json.dumps(payload, ensure_ascii=False)}\n\n".encode("utf-8")
+                self.wfile.write(chunk)
+                self.wfile.flush()
+        except (BrokenPipeError, ConnectionResetError, OSError):
+            pass
+
     def _send_json(self, code: int, data: dict):
         payload = json.dumps(data).encode("utf-8")
         self.send_response(code)
@@ -1217,5 +1365,6 @@ class SpaHandler(SimpleHTTPRequestHandler):
 
 if __name__ == "__main__":
     server = ThreadingHTTPServer((HOST, PORT), SpaHandler)
+    server.daemon_threads = True
     print(f"MoodMovieBot preview running at http://{HOST}:{PORT}/")
     server.serve_forever()

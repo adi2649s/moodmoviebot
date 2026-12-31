@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#141414">
+  <meta name="theme-color" content="#0a0a0d">
   <meta name="description" content="Find a movie or TV show for your mood. Explore recommendations, fine-tune your filters, and keep your favorites together.">
   <meta property="og:title" content="MoodMovieBot · Discover & Stream">
   <meta property="og:description" content="Find a movie or TV show for your mood with curated recommendations and cinema companion chat.">
@@ -11,7 +11,7 @@
   <meta property="og:type" content="website">
   <meta name="twitter:card" content="summary_large_image">
   <title>MoodMovieBot · Discover & Stream</title>
-  <script src="/js/boot.js?v=2"></script>
+  <script src="/js/boot.js?v=5"></script>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect x='3' y='14' width='34' height='22' rx='4' fill='%23e50914'/%3E%3Cpath d='M3 7 35 1l2 10-32 6z' fill='%23fe4956'/%3E%3Cpath d='m16 19 10 5-10 6z' fill='white'/%3E%3C/svg%3E">
   <style>
 /* OD-LAYOUT-PRIMITIVES v1 — structure only: display, flex/grid, overflow, wrapping, ratio, geometry.
@@ -80,12 +80,16 @@
   <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/PlayfairDisplay-BlackItalic.woff2" crossorigin>
   <link rel="preconnect" href="https://www.youtube-nocookie.com" crossorigin>
   <link rel="preconnect" href="https://i.ytimg.com" crossorigin>
-  <link rel="stylesheet" href="/styles.css?v=15">
-  <link rel="stylesheet" href="/winter.css?v=15">
-  <link rel="stylesheet" href="/player.css?v=17">
-  <link rel="stylesheet" href="/search-suggest.css?v=2">
-  <link rel="stylesheet" href="/chat.css?v=1">
-  <link rel="stylesheet" href="/login.css?v=1">
+  <link rel="stylesheet" href="/styles.css?v=21">
+  <link rel="stylesheet" href="/winter.css?v=18">
+  <link rel="stylesheet" href="/player.css?v=22">
+  <link rel="stylesheet" href="/search-suggest.css?v=4">
+  <link rel="stylesheet" href="/chat.css?v=5">
+  <link rel="stylesheet" href="/reels.css?v=5">
+  <link rel="stylesheet" href="/party.css?v=8">
+  <link rel="stylesheet" href="/login.css?v=4">
+  <link rel="stylesheet" href="/settings.css?v=2">
+  <link rel="stylesheet" href="/tv.css?v=1">
 </head>
 <body>
   <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -108,12 +112,35 @@
       <symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="m14.5 5.5-6.5 6.5 6.5 6.5"/></symbol>
       <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></symbol>
       <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M6 4.7c0-1.1 1.2-1.7 2.1-1.2l12.3 7.3c.9.5.9 1.9 0 2.4L8.1 20.5C7.2 21 6 20.4 6 19.3Z"/></symbol>
+      <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6" y="4.5" width="4.5" height="15" rx="1.4" fill="currentColor" stroke="none"/><rect x="13.5" y="4.5" width="4.5" height="15" rx="1.4" fill="currentColor" stroke="none"/></symbol>
+      <symbol id="i-volume" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M11 5.2c0-.8-.9-1.3-1.6-.8L5.2 8H3a1.5 1.5 0 0 0-1.5 1.5v5A1.5 1.5 0 0 0 3 16h2.2l4.2 3.6c.7.5 1.6 0 1.6-.8Z"/><path d="M15.4 8.6a5 5 0 0 1 0 6.8m2.9-9.7a9 9 0 0 1 0 12.6"/></symbol>
+      <symbol id="i-volume-off" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M11 5.2c0-.8-.9-1.3-1.6-.8L5.2 8H3a1.5 1.5 0 0 0-1.5 1.5v5A1.5 1.5 0 0 0 3 16h2.2l4.2 3.6c.7.5 1.6 0 1.6-.8Z"/><path d="m16 9 5 6m0-6-5 6"/></symbol>
+      <symbol id="i-shuffle" viewBox="0 0 24 24"><path d="M16 3h5v5m-1.5-3.5L14 10M4 7h4.5l3 4m0 0 4.5 6H21m-5 4 5-4-5-4M4 17h4.5l2.2-2.9"/></symbol>
+      <symbol id="i-chevron-up" viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></symbol>
+      <symbol id="i-aspect" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M7 9.5h3M7 9.5v3m10 2h-3m3 0v-3"/></symbol>
+      <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.7M4 4v4.7h4.7"/></symbol>
+      <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2" fill="currentColor"/><circle cx="15" cy="12" r="2" fill="currentColor"/><circle cx="10" cy="18" r="2" fill="currentColor"/></symbol>
+      <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.8" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.8" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.8" fill="currentColor" stroke="none"/></symbol>
+      <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></symbol>
       <symbol id="i-share" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.5 6.8-4m-6.8 7 6.8 4"/></symbol>
       <symbol id="i-star" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="m12 1.8 3.1 6.3 7 1-5 5 1.1 7-6.2-3.3L5.8 21l1.2-6.9-5.1-5 7-1Z"/></symbol>
       <symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
       <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></symbol>
+      <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-8 8H7l-4 3 1.2-4.6A8 8 0 1 1 21 12Z"/></symbol>
+      <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a4.5 4.5 0 0 0 6.4 0l2.4-2.4a4.5 4.5 0 0 0-6.4-6.4L11 5.6m3 5.4a4.5 4.5 0 0 0-6.4 0l-2.4 2.4a4.5 4.5 0 0 0 6.4 6.4l1.4-1.4"/></symbol>
+      <symbol id="i-paste" viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1.2"/></symbol>
       <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 3h7v7m-1-6L10.5 13.5M10 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/></symbol>
       <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 0 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.2a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 0 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.2a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 0 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3h.1a1.7 1.7 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.2a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 0 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.2a1.7 1.7 0 0 0-1.4 1Z"/></symbol>
+      <symbol id="i-reels" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M3.5 8.5h17M8.5 3.5l2 5M14 3.5l2 5"/><path fill="currentColor" stroke="none" d="M10.2 11.4c0-.6.7-1 1.2-.7l4.6 2.8c.5.3.5 1 0 1.3l-4.6 2.8c-.5.3-1.2-.1-1.2-.7Z"/></symbol>
+      <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.2"/><path d="M3.2 19a5.8 5.8 0 0 1 11.6 0"/><circle cx="16.5" cy="9.5" r="2.6"/><path d="M16.5 14.5a4.6 4.6 0 0 1 4.5 4.5"/></symbol>
+      <symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18h1.6a2.4 2.4 0 0 0 1.7-4.1c-.5-.5-.2-1.4.5-1.4H17a4 4 0 0 0 4-4A8.5 8.5 0 0 0 12 3Z"/><circle cx="8" cy="11" r="1.2" fill="currentColor" stroke="none"/><circle cx="11" cy="7.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="15.5" cy="8.5" r="1.2" fill="currentColor" stroke="none"/></symbol>
+      <symbol id="i-database" viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></symbol>
+      <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m-4.5-4.5L12 15l4.5-4.5M4 19.5h16"/></symbol>
+      <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15V3m-4.5 4.5L12 3l4.5 4.5M4 19.5h16"/></symbol>
+      <symbol id="i-keyboard" viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6.5 10h.01M10 10h.01M14 10h.01M17.5 10h.01M6.5 14h11"/></symbol>
+      <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 5 6v5.5c0 4.6 3 8.1 7 9.5 4-1.4 7-4.9 7-9.5V6Z"/><path d="m9.2 12.2 2 2 3.8-4"/></symbol>
+      <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9.5 7V4.8c0-.5.4-.8.9-.8h3.2c.5 0 .9.3.9.8V7M6.5 7l.8 12.2c.1 1 .9 1.8 1.9 1.8h5.6c1 0 1.8-.8 1.9-1.8L17.5 7"/></symbol>
+      <symbol id="i-tv" viewBox="0 0 24 24"><rect x="2.5" y="4.5" width="19" height="13" rx="2.2"/><path d="M8.5 21h7M12 17.5V21"/></symbol>
       <symbol id="profile-art" viewBox="0 0 40 40">
         <circle cx="20" cy="20" r="20" fill="#e9a08b"/>
         <path d="M0 29c8 1 13 5 16 13H0zM24 42c1-8 8-14 17-15v15z" fill="#ab564a"/>
@@ -142,6 +169,8 @@
       </a>
       <nav class="main-nav" id="main-nav" aria-label="Main navigation">
         <a class="nav-action discover-nav" id="discover-nav" aria-current="page" href="#discover"><svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-compass"></use></svg><span class="nav-label">Discover</span></a>
+        <a class="nav-action" id="reels-nav" href="/reels"><svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-reels"></use></svg><span class="nav-label">Reels</span></a>
+        <a class="nav-action" id="party-nav" href="/party" aria-label="Watch Together Party"><svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-users"></use></svg><span class="nav-label">Party</span></a>
         <a class="nav-action" id="search-nav" href="/search"><svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-search"></use></svg><span class="nav-label">Catalog</span></a>
         <button type="button" class="nav-action" id="favorites-nav" aria-label="Favorites" aria-haspopup="dialog"><svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-heart"></use></svg><span class="nav-label">Favorites</span><span class="fav-count" id="favorite-count" hidden>0</span></button>
       </nav>
@@ -151,8 +180,10 @@
           <input type="search" id="header-search-input" placeholder="Search titles…" aria-label="Search movies and TV shows" autocomplete="off">
         </form>
         <button type="button" class="nav-toggle" id="nav-toggle" aria-label="Open navigation menu" aria-expanded="false" aria-controls="main-nav"><svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-menu"></use></svg></button>
+        <button type="button" class="tv-search-btn" id="tv-search-btn" aria-label="Search catalog" title="Search catalog"><svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-search"></use></svg></button>
         <button type="button" class="donate-header-btn" id="donate-open" aria-label="Buy Me a Coffee" aria-haspopup="dialog"><svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-coffee"></use></svg><span>Buy Me a Coffee</span></button>
-        <button type="button" class="icon-button settings-btn" id="settings-open" aria-label="Streaming settings" title="Settings"><svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-settings"></use></svg></button>
+        <button type="button" class="tv-toggle-btn" id="tv-toggle" aria-pressed="false" aria-label="Switch to TV Mode" title="Switch to TV Mode (T)"><svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-tv"></use></svg><span class="tv-toggle-label">TV</span></button>
+        <button type="button" class="icon-button settings-btn" id="settings-open" aria-label="Settings" aria-haspopup="dialog" title="Settings"><svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-settings"></use></svg></button>
         <button type="button" class="theme-switch" id="theme-switch" role="switch" aria-checked="true" aria-label="Dark mode" title="Switch color theme">
           <span class="theme-half theme-day"><svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-sun"></use></svg></span><span class="theme-half theme-night"><svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-moon"></use></svg></span>
         </button>
@@ -176,6 +207,8 @@
             </div>
           </div>
           <div class="hero-actions">
+            <a class="tv-hero-action tv-hero-primary" id="hero-watch-now" href="/watch/movie/693134" aria-label="Watch Dune: Part Two"><svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-play"></use></svg><span>Watch now</span></a>
+            <a class="tv-hero-action tv-hero-secondary" id="hero-open-details" href="/movie/693134" aria-label="View details for Dune: Part Two"><svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-info"></use></svg><span>Details</span></a>
             <button type="button" class="browse-titles" id="browse-titles" aria-haspopup="dialog" aria-controls="library"><svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-search"></use></svg>Browse titles</button>
             <button type="button" class="hero-trailer-sound" id="hero-trailer-sound" aria-pressed="false" hidden>Trailer audio: Off</button>
           </div>
@@ -420,17 +453,15 @@
       </div>
     </div>
   </dialog>
-  <dialog class="dialog" id="settings-dialog" aria-labelledby="settings-title">
-    <div class="dialog-head"><h2 id="settings-title">Streaming Settings</h2><button type="button" class="icon-button" data-close aria-label="Close settings"><svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-x"></use></svg></button></div>
-    <form class="dialog-body" id="settings-form">
-      <p class="about-note">All titles, artwork, and streaming embeds run directly without any API key.</p>
-      <label class="field-label" for="default-server-select">Preferred default server
-        <select class="text-input" id="default-server-select"></select>
-      </label>
-      <div class="profile-buttons">
-        <button type="submit" class="solid-button">Save settings</button>
+  <dialog class="dialog settings-dialog" id="settings-dialog" aria-labelledby="settings-title">
+    <div class="dialog-head settings-head">
+      <div class="settings-head-title">
+        <h2 id="settings-title">Settings</h2>
+        <p class="settings-subtitle">Playback, appearance, Reels, Watch Party, and local data</p>
       </div>
-    </form>
+      <button type="button" class="icon-button" data-close aria-label="Close settings"><svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-x"></use></svg></button>
+    </div>
+    <div id="settings-root"></div>
   </dialog>
   <dialog class="dialog about-dialog" id="about-dialog" aria-labelledby="about-title">
     <div class="dialog-head">
@@ -463,6 +494,6 @@
   </dialog>
   <div class="toast" role="status" aria-live="polite" id="toast" hidden></div>
   <p class="sr-only" aria-live="polite" id="result-announcement"></p>
-  <script type="module" src="/js/main.js?v=11"></script>
+  <script type="module" src="/js/main.js?v=22"></script>
 </body>
 </html>

@@ -15,9 +15,35 @@
   } catch (error) {
     // A missing <base> only affects relative asset URLs; the app still runs.
   }
+
   try {
+    var root = document.documentElement;
     var savedTheme = localStorage.getItem("moodmovie.theme");
-    if (savedTheme === "light") document.documentElement.dataset.theme = "light";
+    if (savedTheme === "light") {
+      root.dataset.theme = "light";
+      var meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.setAttribute("content", "#f4f2f3");
+    }
+
+    var rawSettings = localStorage.getItem("moodmovie.settings");
+    var parsed = rawSettings ? JSON.parse(rawSettings) : {};
+    var motionMode = parsed && (parsed.motionMode === "full" || parsed.motionMode === "reduced" || parsed.motionMode === "system")
+      ? parsed.motionMode
+      : "system";
+    var prefersReduced = false;
+    try {
+      prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    } catch (e) {
+      prefersReduced = false;
+    }
+    var effectiveReduced = motionMode === "reduced" || (motionMode === "system" && prefersReduced);
+    var validAccents = { crimson: 1, amber: 1, emerald: 1, sapphire: 1, teal: 1, rose: 1 };
+    var accentTheme = parsed && validAccents[parsed.accentTheme] ? parsed.accentTheme : "crimson";
+    root.dataset.accent = accentTheme;
+    root.dataset.motionPref = motionMode;
+    root.dataset.motion = effectiveReduced ? "paused" : "running";
+    root.dataset.snow = parsed && parsed.snowfall === false ? "off" : "on";
+    root.dataset.tv = parsed && parsed.tvMode === true ? "on" : "off";
   } catch (e) {
     /* The dashboard also works with in-memory preferences. */
   }

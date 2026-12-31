@@ -1,0 +1,953 @@
+/* Instagram-Reels-inspired Trailer Feed · Red & Black Skeuomorphic Glass */
+
+body.is-reels {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  overflow: hidden;
+  background: #050507;
+}
+
+body.is-reels .site-header {
+  flex: none;
+}
+
+body.is-reels #spa-view-root {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+body.is-reels .site-footer,
+body.is-reels .chat-fab {
+  display: none;
+}
+
+.reels-shell {
+  position: relative;
+  flex: 1 1 0;
+  height: 100%;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: #050507;
+  overflow: hidden;
+}
+
+/* Soft full-screen ambient color wash from active trailer */
+.reels-ambient {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.reels-ambient img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: blur(84px) saturate(1.4) brightness(0.32);
+  transform: scale(1.22);
+  opacity: 0.72;
+  transition: opacity 380ms var(--out);
+}
+
+.reels-ambient::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 60% 55% at 50% 48%, var(--accent-ambient), transparent 72%),
+    linear-gradient(180deg, rgb(5 5 7 / 52%) 0%, rgb(5 5 7 / 74%) 100%);
+}
+
+/* Floating top filter pills — light, compact, never a clunky slab */
+.reels-floating-bar {
+  position: relative;
+  z-index: 12;
+  flex: none;
+  width: 100%;
+  max-width: 780px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 14px 6px;
+}
+
+.reels-chip-rail {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 3px 4px;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgb(255 255 255 / 11%);
+  background: rgb(14 13 17 / 68%);
+  -webkit-backdrop-filter: blur(18px) saturate(1.25);
+  backdrop-filter: blur(18px) saturate(1.25);
+  box-shadow:
+    0 8px 24px rgb(0 0 0 / 48%),
+    inset 0 1px 0 rgb(255 255 255 / 10%);
+}
+
+.reels-chip-rail::-webkit-scrollbar {
+  display: none;
+}
+
+.reels-pill {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 32px;
+  padding: 0 13px;
+  border-radius: var(--radius-pill);
+  border: 1px solid transparent;
+  background: transparent;
+  color: #d4cdd1;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 150ms var(--out), color 150ms var(--out), transform 130ms var(--out), border-color 150ms var(--out);
+}
+
+.reels-pill:hover {
+  background: rgb(255 255 255 / 9%);
+  color: #ffffff;
+}
+
+.reels-pill:active {
+  transform: scale(0.96);
+}
+
+.reels-pill.is-active {
+  background: var(--skeu-btn-red);
+  border-color: rgb(255 138 146 / 46%);
+  color: #ffffff;
+  box-shadow: var(--skeu-crimson);
+}
+
+.reels-pill-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 18%);
+  font-size: 10.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.reels-pill.is-active .reels-pill-count {
+  background: rgb(0 0 0 / 28%);
+}
+
+.reels-mini-fab {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgb(255 255 255 / 16%);
+  background: var(--skeu-btn);
+  color: #f4eef0;
+  cursor: pointer;
+  box-shadow: var(--skeu-raised-sm);
+  transition: transform 140ms var(--out), border-color 150ms var(--out), box-shadow 150ms var(--out);
+}
+
+.reels-mini-fab .od-icon {
+  --od-icon-size: 15px;
+}
+
+.reels-mini-fab:hover {
+  border-color: rgb(255 110 120 / 54%);
+  color: #ffffff;
+  transform: translateY(-1px);
+}
+
+.reels-mini-fab:active {
+  box-shadow: var(--skeu-press);
+  transform: scale(0.94);
+}
+
+.reels-mini-fab.is-spinning .od-icon {
+  animation: reels-spin 380ms var(--out);
+}
+
+@keyframes reels-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(180deg); }
+}
+
+/* Center Stage: just the tall vertical Reel card + subtle floating arrows */
+.reels-center-stage {
+  position: relative;
+  z-index: 2;
+  flex: 1 1 0;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 16px 14px;
+}
+
+.reels-card-frame {
+  position: relative;
+  height: 100%;
+  max-height: 860px;
+  width: min(calc((100dvh - var(--header-height) - 72px) * 9 / 15), 485px, 100%);
+  border-radius: 24px;
+  border: 1px solid rgb(255 255 255 / 14%);
+  background: #060609;
+  box-shadow:
+    0 34px 78px rgb(0 0 0 / 82%),
+    0 6px 18px rgb(0 0 0 / 60%),
+    inset 0 1px 0 rgb(255 255 255 / 16%);
+  overflow: hidden;
+}
+
+/* Native scroll-snap vertical feed — smooth trackpad, wheel, & touch swipe */
+.reels-scroller {
+  height: 100%;
+  width: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scroll-snap-type: y mandatory;
+  overscroll-behavior-y: contain;
+  scrollbar-width: none;
+  touch-action: pan-y;
+}
+
+.reels-scroller::-webkit-scrollbar {
+  display: none;
+}
+
+.reel-slide {
+  position: relative;
+  height: 100%;
+  width: 100%;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  background: #07070a;
+  overflow: hidden;
+}
+
+.reel-backdrop-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: blur(28px) saturate(1.35) brightness(0.42);
+  transform: scale(1.14);
+}
+
+.reel-slide.is-fill-mode .reel-backdrop-img {
+  filter: brightness(0.72);
+  transform: scale(1);
+}
+
+.reel-vignette {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, rgb(0 0 0 / 62%) 0%, transparent 20%),
+    linear-gradient(0deg, rgb(5 5 8 / 94%) 0%, rgb(5 5 8 / 68%) 26%, transparent 52%);
+}
+
+/* Trailer window — positioned cleanly in the upper-middle sweet spot so zero overlays cover faces or subtitles! */
+.reel-stage-window {
+  position: absolute;
+  z-index: 1;
+  overflow: hidden;
+  background: #030305;
+}
+
+.reel-stage-window.is-wide {
+  left: 0;
+  right: 0;
+  top: 41%;
+  transform: translateY(-50%);
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-top: 1px solid rgb(255 255 255 / 12%);
+  border-bottom: 1px solid rgb(255 255 255 / 12%);
+  box-shadow: 0 24px 56px rgb(0 0 0 / 74%);
+}
+
+.reel-stage-window.is-fill {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.reel-preview-still {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: opacity 280ms var(--out);
+}
+
+.reel-preview-still.is-hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.reel-iframe {
+  position: absolute;
+  border: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 300ms var(--out);
+}
+
+.reel-iframe.is-loaded {
+  opacity: 1;
+}
+
+.reel-iframe.is-interactive {
+  pointer-events: auto;
+  z-index: 5;
+}
+
+.reel-stage-window.is-wide .reel-iframe {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.reel-stage-window.is-fill .reel-iframe {
+  top: 50%;
+  left: 50%;
+  width: 318%;
+  height: 100%;
+  transform: translate(-50%, -50%);
+}
+
+/* Subtle pulsing buffer dot (never a clunky text pill over the movie) */
+.reel-buffer-dot {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 3;
+  width: 28px;
+  height: 28px;
+  margin: -14px 0 0 -14px;
+  border-radius: 50%;
+  border: 2px solid rgb(255 255 255 / 20%);
+  border-top-color: var(--brand-hi);
+  animation: spin 0.72s linear infinite;
+  pointer-events: none;
+}
+
+/* Tap surface: single tap pause/play, double tap heart burst */
+.reel-tap-surface {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.reel-tap-surface.is-off {
+  pointer-events: none;
+}
+
+/* Minimal top overlay inside card */
+.reel-top-row {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  right: 14px;
+  z-index: 7;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.reel-type-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 0 11px;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgb(255 255 255 / 14%);
+  background: rgb(10 9 13 / 64%);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  color: #f0eaed;
+  font-size: 11.5px;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+}
+
+.reel-live-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--brand-hi);
+  box-shadow: var(--skeu-led);
+  flex: none;
+}
+
+.reel-top-actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  pointer-events: auto;
+}
+
+.reel-round-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgb(255 255 255 / 18%);
+  background: linear-gradient(178deg, rgb(34 30 40 / 76%), rgb(12 11 16 / 84%));
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  color: #f7f4f5;
+  cursor: pointer;
+  box-shadow: var(--skeu-raised-sm);
+  transition: transform 130ms var(--out), border-color 150ms var(--out), background 150ms var(--out);
+}
+
+.reel-round-btn .od-icon {
+  --od-icon-size: 16px;
+}
+
+.reel-round-btn:hover {
+  border-color: rgb(255 110 120 / 54%);
+  transform: scale(1.05);
+}
+
+.reel-round-btn:active {
+  transform: scale(0.92);
+  box-shadow: var(--skeu-press);
+}
+
+.reel-round-btn.is-active {
+  background: var(--skeu-btn-red);
+  border-color: rgb(255 142 150 / 52%);
+  color: #ffffff;
+  box-shadow: var(--skeu-crimson);
+}
+
+/* Center Pause / Sound Feedback Pulse */
+.reel-center-pulse {
+  position: absolute;
+  top: 41%;
+  left: 50%;
+  z-index: 6;
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--accent-border-hi);
+  background: rgb(16 12 17 / 80%);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  color: #ffffff;
+  box-shadow: var(--skeu-raised);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  animation: reel-pulse-in 210ms var(--out) forwards;
+}
+
+.reel-slide.is-fill-mode .reel-center-pulse {
+  top: 50%;
+}
+
+@keyframes reel-pulse-in {
+  from { opacity: 0; transform: translate(-50%, -50%) scale(0.75); }
+  to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+}
+
+/* Instagram-style positioned double-tap heart */
+.reel-heart-pop {
+  position: absolute;
+  z-index: 9;
+  color: #ff2d3b;
+  pointer-events: none;
+  transform: translate(-50%, -50%) rotate(var(--burst-tilt, 0deg));
+  filter: drop-shadow(0 10px 22px rgb(0 0 0 / 62%));
+  animation: reel-heart-burst 740ms cubic-bezier(0.18, 0.9, 0.25, 1) forwards;
+}
+
+@keyframes reel-heart-burst {
+  0% { opacity: 0; transform: translate(-50%, -50%) rotate(var(--burst-tilt, 0deg)) scale(0.35); }
+  22% { opacity: 1; transform: translate(-50%, -50%) rotate(var(--burst-tilt, 0deg)) scale(1.22); }
+  45% { opacity: 1; transform: translate(-50%, -52%) rotate(var(--burst-tilt, 0deg)) scale(0.98); }
+  100% { opacity: 0; transform: translate(-50%, -76%) rotate(var(--burst-tilt, 0deg)) scale(1.12); }
+}
+
+/* Right-side Instagram Reels action rail */
+.reel-rail {
+  position: absolute;
+  right: 10px;
+  bottom: 22px;
+  z-index: 8;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.reel-rail-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  min-width: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #f8f5f6;
+  cursor: pointer;
+}
+
+.reel-rail-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgb(255 255 255 / 16%);
+  background: linear-gradient(178deg, rgb(32 28 38 / 74%), rgb(12 10 15 / 84%));
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  box-shadow: var(--skeu-raised-sm);
+  transition: transform 140ms var(--out), border-color 150ms var(--out), background 150ms var(--out), color 150ms var(--out);
+}
+
+.reel-rail-icon .od-icon {
+  --od-icon-size: 20px;
+}
+
+.reel-rail-btn:hover .reel-rail-icon {
+  transform: scale(1.07);
+  border-color: rgb(255 118 126 / 52%);
+}
+
+.reel-rail-btn:active .reel-rail-icon {
+  transform: scale(0.92);
+  box-shadow: var(--skeu-press);
+}
+
+.reel-rail-btn.is-liked .reel-rail-icon {
+  background: linear-gradient(165deg, #54101a, #2c070c);
+  border-color: #ff4a57;
+  color: #ff4f5c;
+}
+
+.reel-rail-btn.is-open .reel-rail-icon {
+  border-color: var(--selection-line);
+  background: var(--accent-active-bg);
+}
+
+.reel-rail-txt {
+  font-size: 11px;
+  font-weight: 600;
+  color: #f4eef0;
+  text-shadow: 0 1px 6px rgb(0 0 0 / 88%);
+}
+
+/* Overflow menu (⋯) tucked cleanly away */
+.reel-more-wrap {
+  position: relative;
+}
+
+.reel-more-menu {
+  position: absolute;
+  right: 52px;
+  bottom: 0;
+  z-index: 14;
+  min-width: 210px;
+  padding: 6px;
+  border-radius: 16px;
+  border: 1px solid rgb(255 255 255 / 16%);
+  background: linear-gradient(170deg, rgb(28 24 32 / 94%), rgb(14 12 18 / 96%));
+  -webkit-backdrop-filter: blur(22px);
+  backdrop-filter: blur(22px);
+  box-shadow: var(--skeu-raised);
+  display: grid;
+  gap: 2px;
+}
+
+.reel-more-menu button,
+.reel-more-menu a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 38px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 0;
+  background: transparent;
+  color: #f4eef0;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  text-align: left;
+  cursor: pointer;
+  transition: background 140ms var(--out);
+}
+
+.reel-more-menu .od-icon {
+  --od-icon-size: 15px;
+  color: var(--signal);
+}
+
+.reel-more-menu button:hover,
+.reel-more-menu a:hover {
+  background: rgb(255 255 255 / 10%);
+}
+
+/* Bottom-left Instagram-style creator/movie caption */
+.reel-bottom-info {
+  position: absolute;
+  left: 14px;
+  right: 70px;
+  bottom: 20px;
+  z-index: 7;
+  display: grid;
+  gap: 8px;
+  color: #ffffff;
+}
+
+.reel-identity {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+.reel-avatar-poster {
+  width: 38px;
+  height: 52px;
+  border-radius: 7px;
+  object-fit: cover;
+  border: 1px solid rgb(255 255 255 / 26%);
+  box-shadow: 0 6px 16px rgb(0 0 0 / 56%);
+  flex: none;
+}
+
+.reel-id-text {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.reel-name {
+  font-size: 16.5px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: #ffffff;
+  text-shadow: 0 2px 8px rgb(0 0 0 / 82%);
+}
+
+.reel-submeta {
+  font-size: 12px;
+  font-weight: 500;
+  color: #e4dce0;
+  text-shadow: 0 1px 6px rgb(0 0 0 / 80%);
+}
+
+.reel-desc {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.42;
+  color: #ebe4e8;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  cursor: pointer;
+  text-shadow: 0 1px 6px rgb(0 0 0 / 85%);
+}
+
+.reel-desc.is-expanded {
+  -webkit-line-clamp: 6;
+}
+
+.reel-cta-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.reel-watch-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 0 16px;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgb(255 142 150 / 50%);
+  background: var(--skeu-btn-red);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: var(--skeu-crimson);
+  transition: transform 130ms var(--out), background 150ms var(--out);
+}
+
+.reel-watch-btn .od-icon {
+  --od-icon-size: 14px;
+}
+
+.reel-watch-btn:hover {
+  background: var(--skeu-btn-red-hover);
+  transform: translateY(-1px);
+}
+
+.reel-watch-btn:active {
+  transform: translateY(1px);
+  box-shadow: var(--skeu-crimson-press);
+}
+
+.reel-exit-controls {
+  min-height: 34px;
+  padding: 0 12px;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgb(255 255 255 / 22%);
+  background: rgb(16 14 20 / 82%);
+  color: #f4eef0;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Hairline live YouTube progress bar along bottom edge */
+.reel-progress-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 10;
+  height: 3px;
+  background: rgb(255 255 255 / 16%);
+  pointer-events: none;
+}
+
+.reel-progress-fill {
+  height: 100%;
+  background: var(--accent-progress);
+  transition: width 260ms linear;
+}
+
+/* Quiet floating desktop Up/Down buttons outside the reel card */
+.reels-desk-arrows {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-left: 20px;
+}
+
+.reels-desk-btn {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgb(255 255 255 / 16%);
+  background: var(--skeu-btn);
+  color: #f8f5f6;
+  cursor: pointer;
+  box-shadow: var(--skeu-raised-sm);
+  transition: transform 140ms var(--out), border-color 150ms var(--out), box-shadow 150ms var(--out);
+}
+
+.reels-desk-btn .od-icon {
+  --od-icon-size: 20px;
+}
+
+.reels-desk-btn:hover:not(:disabled) {
+  border-color: rgb(255 110 120 / 56%);
+  transform: translateY(-1px) scale(1.05);
+}
+
+.reels-desk-btn:active:not(:disabled) {
+  box-shadow: var(--skeu-press);
+  transform: scale(0.94);
+}
+
+.reels-desk-btn:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+/* Empty & End-of-feed states */
+.reels-empty,
+.reel-end-slide {
+  height: 100%;
+  display: grid;
+  place-items: center;
+  padding: 28px;
+  text-align: center;
+  background: radial-gradient(ellipse 80% 60% at 50% 45%, var(--accent-ambient), transparent 70%), #08080c;
+}
+
+.reels-empty-box {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 26px 24px;
+  border-radius: 20px;
+  border: 1px solid rgb(255 255 255 / 14%);
+  background: var(--skeu-surface);
+  box-shadow: var(--skeu-raised);
+}
+
+.reels-empty-box h2 {
+  margin: 0;
+  font-size: 19px;
+  color: #ffffff;
+}
+
+.reels-empty-box p {
+  margin: 0;
+  max-width: 26ch;
+  font-size: 13.5px;
+  line-height: 1.48;
+  color: #cfc6cb;
+}
+
+.reels-empty-cta {
+  margin-top: 6px;
+  min-height: 40px;
+  padding: 0 20px;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgb(255 142 150 / 48%);
+  background: var(--skeu-btn-red);
+  color: #ffffff;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: var(--skeu-crimson);
+}
+
+.reels-empty-cta:hover {
+  background: var(--skeu-btn-red-hover);
+}
+
+/* Compact centered toast */
+.reels-toast {
+  position: fixed;
+  left: 50%;
+  bottom: max(22px, env(safe-area-inset-bottom));
+  z-index: 40;
+  transform: translateX(-50%);
+  padding: 9px 16px;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgb(255 255 255 / 18%);
+  background: rgb(16 14 20 / 90%);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: var(--skeu-raised);
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+/* Focus visibility */
+.reels-shell button:focus-visible,
+.reels-shell a:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* Mobile: TRUE edge-to-edge full-screen Instagram Reels */
+@media (max-width: 720px) {
+  .reels-floating-bar {
+    position: absolute;
+    top: 6px;
+    left: 0;
+    right: 0;
+    padding: 6px 10px;
+    pointer-events: none;
+  }
+  .reels-chip-rail,
+  .reels-mini-fab {
+    pointer-events: auto;
+  }
+  .reels-center-stage {
+    padding: 0;
+  }
+  .reels-card-frame {
+    width: 100%;
+    height: 100%;
+    max-height: none;
+    border-radius: 0;
+    border: 0;
+    box-shadow: none;
+  }
+  .reels-desk-arrows {
+    display: none;
+  }
+  .reel-top-row {
+    top: 58px;
+    left: 12px;
+    right: 12px;
+  }
+  .reel-stage-window.is-wide {
+    top: 44%;
+  }
+  .reel-rail {
+    right: 8px;
+    bottom: max(18px, env(safe-area-inset-bottom));
+    gap: 10px;
+  }
+  .reel-bottom-info {
+    left: 12px;
+    right: 64px;
+    bottom: max(16px, env(safe-area-inset-bottom));
+  }
+  .reels-toast {
+    bottom: max(84px, calc(env(safe-area-inset-bottom) + 70px));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reel-buffer-dot,
+  .reel-center-pulse,
+  .reel-heart-pop,
+  .reels-mini-fab.is-spinning .od-icon {
+    animation: none;
+  }
+  .reel-progress-fill {
+    transition: none;
+  }
+}

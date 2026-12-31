@@ -1,4 +1,12 @@
 import { PROVIDER_PRIORITY_ORDER, getProvider } from "./providers.js";
+import {
+  getSetting,
+  getSettings,
+  getThemeSetting,
+  setThemeSetting,
+  updateSettings,
+  PARTY_NAME_KEY,
+} from "./settings.js?v=3";
 
 const PREFIX = "moodmovie.";
 
@@ -21,6 +29,14 @@ function safeSet(key, value) {
     localStorage.setItem(PREFIX + userScope() + key, value);
   } catch {
     // Ignore storage quota / privacy-mode errors gracefully.
+  }
+}
+
+function emitWatchUpdated() {
+  try {
+    window.dispatchEvent(new CustomEvent("moodmovie:watch-updated"));
+  } catch {
+    // ignore
   }
 }
 
@@ -98,6 +114,34 @@ export function resolveInitialProvider(requestedServer, type, tmdbId, requireSan
   return PROVIDER_PRIORITY_ORDER[0];
 }
 
+export function readFavoriteIdsList() {
+  try {
+    const scope = userScope();
+    const scopedRaw = scope ? localStorage.getItem(PREFIX + scope + "favorites") : null;
+    const raw = scopedRaw !== null ? scopedRaw : localStorage.getItem(PREFIX + "favorites");
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed.filter((id) => typeof id === "string" && id.trim()) : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeFavoriteIdsList(ids) {
+  const clean = Array.from(new Set(
+    (Array.isArray(ids) ? ids : []).filter((id) => typeof id === "string" && id.trim())
+  ));
+  const json = JSON.stringify(clean);
+  try {
+    const scope = userScope();
+    if (scope) localStorage.setItem(PREFIX + scope + "favorites", json);
+    localStorage.setItem(PREFIX + "favorites", json);
+    window.dispatchEvent(new StorageEvent("storage", { key: PREFIX + "favorites", newValue: json }));
+  } catch {
+    // ignore storage errors
+  }
+  return clean;
+}
+
 export function getContinueWatching() {
   migrateLegacyKey("continueWatching", mergeContinueLists);
   const list = safeJsonGet("continueWatching", []);
@@ -157,6 +201,7 @@ function migrateLegacyKey(key, merge) {
 
 export function recordContinueWatching(entry) {
   if (!entry || !entry.tmdbId) return [];
+  if (!getSetting("trackWatchHistory")) return getContinueWatching();
   const type = entry.type === "tv" ? "tv" : "movie";
   const current = getContinueWatching().filter(
     (item) => !(String(item.tmdbId) === String(entry.tmdbId) && item.type === type)
@@ -177,11 +222,7 @@ export function recordContinueWatching(entry) {
     ...current
   ].slice(0, 16);
   safeSet("continueWatching", JSON.stringify(next));
-  try {
-    window.dispatchEvent(new CustomEvent("moodmovie:watch-updated"));
-  } catch {
-    // ignore
-  }
+  emitWatchUpdated();
   return next;
 }
 
@@ -208,6 +249,7 @@ function mergeWatchSignals(primary, legacy) {
 
 export function recordWatchSignal(entry) {
   if (!entry || !entry.tmdbId) return [];
+  if (!getSetting("trackWatchHistory")) return getWatchSignals();
   const type = entry.type === "tv" ? "tv" : "movie";
   const key = `${type}:${entry.tmdbId}`;
   const current = getWatchSignals();
@@ -240,11 +282,7 @@ export function recordWatchSignal(entry) {
     ...current.filter((item) => `${item.type}:${item.tmdbId}` !== key)
   ].slice(0, 36);
   safeSet("watchSignals", JSON.stringify(next));
-  try {
-    window.dispatchEvent(new CustomEvent("moodmovie:watch-updated"));
-  } catch {
-    // ignore
-  }
+  emitWatchUpdated();
   return next;
 }
 
@@ -253,10 +291,141 @@ export function removeContinueWatching(type, tmdbId) {
     (item) => !(String(item.tmdbId) === String(tmdbId) && item.type === type)
   );
   safeSet("continueWatching", JSON.stringify(next));
-  try {
-    window.dispatchEvent(new CustomEvent("moodmovie:watch-updated"));
-  } catch {
-    // ignore
-  }
+  emitWatchUpdated();
   return next;
+}
+
+function listTitleProviderKeys() {
+  const scope = userScope();
+  const keys = [];
+  try {
+    for (let i = 0; i < localStorage.length; i += 1) {
+      const k = localStorage.key(i);
+      if (!k) continue;
+      if (
+        (scope && k.startsWith(PREFIX + scope + "titleProvider."))
+        || k.startsWith(PREFIX + "titleProvider.")
+      ) {
+        keys.push(k);
+      }
+    }
+  } catch {
+    return [];
+  }
+  return keys;
+}
+
+export function getStorageStats() {
+  return {
+    favorites: readFavoriteIdsList().length,
+    continueWatching: getContinueWatching().length,
+    watchSignals: getWatchSignals().length,
+    serverOverrides: listTitleProviderKeys().length,
+  };
+}
+
+export function resetTitleProviders() {
+  const keys = listTitleProviderKeys();
+  try {
+    keys.forEach((k) => localStorage.removeItem(k));
+  } catch {
+    return 0;
+  }
+  return keys.length;
+}
+
+export function clearWatchHistory() {
+  const scope = userScope();
+  try {
+    if (scope) {
+      localStorage.removeItem(PREFIX + scope + "continueWatching");
+      localStorage.removeItem(PREFIX + scope + "watchSignals");
+    }
+    localStorage.removeItem(PREFIX + "continueWatching");
+    localStorage.removeItem(PREFIX + "watchSignals");
+  } catch {
+    // ignore storage restrictions
+  }
+  emitWatchUpdated();
+}
+
+export function exportUserData() {
+  let partyDisplayName = "";
+  try {
+    partyDisplayName = localStorage.getItem(PARTY_NAME_KEY) || "";
+  } catch {
+    partyDisplayName = "";
+  }
+  return {
+    schema: "moodmoviebot-backup/v1",
+    exportedAt: new Date().toISOString(),
+    theme: getThemeSetting(),
+    preferredProvider: getPreferredProvider(),
+    partyDisplayName,
+    settings: getSettings(),
+    favorites: readFavoriteIdsList(),
+    continueWatching: getContinueWatching(),
+    watchSignals: getWatchSignals(),
+  };
+}
+
+export function importUserData(payload) {
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+    throw new Error("The selected file is not a valid MoodMovieBot backup.");
+  }
+  const hasKnownKey = (
+    payload.schema === "moodmoviebot-backup/v1"
+    || "settings" in payload
+    || "favorites" in payload
+    || "continueWatching" in payload
+    || "watchSignals" in payload
+    || "preferredProvider" in payload
+    || "theme" in payload
+    || "partyDisplayName" in payload
+  );
+  if (!hasKnownKey) {
+    throw new Error("No recognized MoodMovieBot preferences or history were found in this file.");
+  }
+
+  const restored = [];
+
+  if (payload.theme === "dark" || payload.theme === "light") {
+    setThemeSetting(payload.theme, { source: "import" });
+    restored.push("theme");
+  }
+  if (payload.preferredProvider && getProvider(payload.preferredProvider)) {
+    setPreferredProvider(payload.preferredProvider);
+    restored.push("default server");
+  }
+  if (payload.settings && typeof payload.settings === "object") {
+    updateSettings(payload.settings, { source: "import" });
+    restored.push("settings");
+  }
+  if (typeof payload.partyDisplayName === "string") {
+    const cleanName = payload.partyDisplayName.trim().slice(0, 28);
+    try {
+      if (cleanName) localStorage.setItem(PARTY_NAME_KEY, cleanName);
+      else localStorage.removeItem(PARTY_NAME_KEY);
+    } catch {
+      // ignore
+    }
+    restored.push("party name");
+  }
+  if (Array.isArray(payload.favorites)) {
+    writeFavoriteIdsList(payload.favorites);
+    restored.push("favorites");
+  }
+  if (Array.isArray(payload.continueWatching)) {
+    const cleanCw = normalizeContinueList(payload.continueWatching);
+    safeSet("continueWatching", JSON.stringify(cleanCw));
+    restored.push("continue watching");
+  }
+  if (Array.isArray(payload.watchSignals)) {
+    const cleanSignals = mergeWatchSignals(payload.watchSignals, []);
+    safeSet("watchSignals", JSON.stringify(cleanSignals));
+    restored.push("watch signals");
+  }
+
+  emitWatchUpdated();
+  return restored;
 }

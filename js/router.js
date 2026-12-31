@@ -24,7 +24,7 @@ export function parseRoute() {
   const params = new URLSearchParams(search);
   const cleanPath = pathname.replace(/\/+$/, "") || "/";
 
-  // /watch/movie/{tmdb_id}?server=vidy
+  // /watch/movie/{tmdb_id}?server=vidy&party=CODE
   const watchMovieMatch = cleanPath.match(/^\/watch\/movie\/([^/]+)$/i);
   if (watchMovieMatch) {
     return {
@@ -33,11 +33,12 @@ export function parseRoute() {
       tmdbId: decodeURIComponent(watchMovieMatch[1]),
       season: null,
       episode: null,
-      server: params.get("server") || ""
+      server: params.get("server") || "",
+      party: params.get("party") ? params.get("party").toUpperCase() : ""
     };
   }
 
-  // /watch/tv/{tmdb_id}/{season}/{episode}?server=naafiri
+  // /watch/tv/{tmdb_id}/{season}/{episode}?server=naafiri&party=CODE
   const watchTvMatch = cleanPath.match(/^\/watch\/tv\/([^/]+)(?:\/(\d+)(?:\/(\d+))?)?$/i);
   if (watchTvMatch) {
     return {
@@ -46,7 +47,8 @@ export function parseRoute() {
       tmdbId: decodeURIComponent(watchTvMatch[1]),
       season: Number(watchTvMatch[2] || 1) || 1,
       episode: Number(watchTvMatch[3] || 1) || 1,
-      server: params.get("server") || ""
+      server: params.get("server") || "",
+      party: params.get("party") ? params.get("party").toUpperCase() : ""
     };
   }
 
@@ -60,9 +62,32 @@ export function parseRoute() {
     };
   }
 
+  // /party or /party/{code}
+  const partyMatch = cleanPath.match(/^\/party(?:\/([^/]+))?$/i);
+  if (partyMatch) {
+    return {
+      view: "party",
+      code: partyMatch[1] ? decodeURIComponent(partyMatch[1]).toUpperCase() : "",
+      type: params.get("type") || "",
+      tmdbId: params.get("tmdb") || "",
+      season: Number(params.get("season") || 1) || 1,
+      episode: Number(params.get("episode") || 1) || 1
+    };
+  }
+
   // /login
   if (cleanPath === "/login") {
     return { view: "login" };
+  }
+
+  // /reels?genre=...&type=...&tmdb=...
+  if (cleanPath === "/reels") {
+    return {
+      view: "reels",
+      genre: params.get("genre") || "All",
+      type: params.get("type") || "all",
+      tmdbId: params.get("tmdb") || ""
+    };
   }
 
   // /search?q=...&type=...&genre=...

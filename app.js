@@ -36,6 +36,24 @@
   const desktopMood = window.matchMedia("(min-width: 851px)");
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
+  function isReducedMotion() {
+    const pref = document.documentElement.dataset.motionPref;
+    if (pref === "reduced") return true;
+    if (pref === "full") return false;
+    return reducedMotion.matches;
+  }
+
+  function isHeroTrailersEnabled() {
+    try {
+      const raw = localStorage.getItem("moodmovie.settings");
+      if (!raw) return true;
+      const parsed = JSON.parse(raw);
+      return parsed?.heroTrailers !== false;
+    } catch {
+      return true;
+    }
+  }
+
   const blankFilters = () => ({ type: "all", genres: [], plots: [], rating: 1 });
   const copyFilters = (filters) => ({
     type: filters.type,
@@ -291,8 +309,18 @@
     document.documentElement.dataset.theme = dark ? "dark" : "light";
     byId("theme-switch").setAttribute("aria-checked", String(dark));
     byId("theme-switch").title = "Switch to " + (dark ? "light" : "dark") + " mode";
-    document.querySelector('meta[name="theme-color"]').content = dark ? "#141414" : "#f7f7f7";
-    if (persist) store("theme", dark ? "dark" : "light");
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.content = dark ? "#0a0a0d" : "#f4f2f3";
+    if (persist) {
+      store("theme", dark ? "dark" : "light");
+      try {
+        window.dispatchEvent(new CustomEvent("moodmovie:settings-updated", {
+          detail: { changedKeys: ["theme"], source: "header" }
+        }));
+      } catch {
+        // ignore
+      }
+    }
   }
 
   function renderMoods() {
@@ -396,7 +424,7 @@
   }
 
   function applyBackdropImage(src, size, instant) {
-    const animate = !instant && !reducedMotion.matches && document.documentElement.dataset.motion !== "paused";
+    const animate = !instant && !isReducedMotion() && document.documentElement.dataset.motion !== "paused";
     scenes.forEach((layer) => {
       const next = document.createElement("img");
       next.alt = "";
@@ -479,7 +507,7 @@
     if (!layer) return;
     const trailerId = (movie?.trailer || "").trim();
     const discoverHidden = Boolean(byId("discover")?.hidden);
-    const disabled = !trailerId || location.protocol === "file:" || reducedMotion.matches || discoverHidden;
+    const disabled = !trailerId || location.protocol === "file:" || isReducedMotion() || !isHeroTrailersEnabled() || discoverHidden;
 
     if (disabled) {
       clearHeroTrailer();
@@ -755,7 +783,7 @@
       surface.style.setProperty("--look-y", relative(pointerY - bounds.top, bounds.height));
     }
     function move(event) {
-      if (event.pointerType === "touch" || reducedMotion.matches || document.documentElement.dataset.motion === "paused" || !finePointer.matches) {
+      if (event.pointerType === "touch" || isReducedMotion() || document.documentElement.dataset.motion === "paused" || !finePointer.matches) {
         clear();
         return;
       }
@@ -1101,12 +1129,12 @@
     reelScope = "all";
     collapseMoods();
     renderRecommendation(state.title);
-    window.scrollTo({ top: 0, behavior: reducedMotion.matches ? "instant" : "smooth" });
+    window.scrollTo({ top: 0, behavior: isReducedMotion() ? "instant" : "smooth" });
   });
   byId("discover-nav").addEventListener("click", (event) => {
     event.preventDefault();
     byId("recommendation").focus({ preventScroll: true });
-    byId("recommendation").scrollIntoView({ behavior: reducedMotion.matches ? "instant" : "smooth", block: "start" });
+    byId("recommendation").scrollIntoView({ behavior: isReducedMotion() ? "instant" : "smooth", block: "start" });
   });
   window.addEventListener("storage", (event) => {
     if (event.key === "moodmovie.favorites" || event.key === null) {
@@ -1178,7 +1206,7 @@
     }
 
     setInterval(() => {
-      if (document.hidden || reducedMotion.matches) return;
+      if (document.hidden || isReducedMotion()) return;
       const discover = byId("discover");
       if (discover && discover.hidden) return;
       const moodKey = keys[beat % keys.length];
@@ -1197,6 +1225,16 @@
   renderProfile();
   renderRecommendation(state.title, false);
   startMoodRhythm();
+
+  window.addEventListener("moodmovie:settings-updated", (event) => {
+    const keys = event.detail?.changedKeys || [];
+    if (keys.includes("heroTrailers") || keys.includes("motionMode")) {
+      renderHeroTrailer(catalog.get(state.title));
+    }
+    if (keys.includes("theme") && event.detail?.source !== "header") {
+      setTheme(stored("theme", "dark"), false);
+    }
+  });
 
   window.addEventListener("moodmovie:catalog-updated", () => {
     movies = (Array.isArray(window.MOOD_MOVIES) ? window.MOOD_MOVIES : [])

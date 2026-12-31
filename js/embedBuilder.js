@@ -14,6 +14,20 @@ function encodeSegment(value, fallback = null) {
 }
 
 /**
+ * Appends a documented start-time query parameter (e.g. `startAt=120`) without
+ * re-parsing through `new URL()`, preserving exact casing and hash fragments.
+ */
+function appendStartAt(url, paramName, startAtSec) {
+  const sec = Math.floor(Number(startAtSec) || 0);
+  if (!paramName || sec < 1) return url;
+  const hashIdx = url.indexOf("#");
+  const base = hashIdx >= 0 ? url.slice(0, hashIdx) : url;
+  const hash = hashIdx >= 0 ? url.slice(hashIdx) : "";
+  const sep = base.includes("?") ? "&" : "?";
+  return `${base}${sep}${encodeURIComponent(paramName)}=${sec}${hash}`;
+}
+
+/**
  * Reusable embed URL builder for all 13 providers.
  *
  * Guarantees:
@@ -21,15 +35,17 @@ function encodeSegment(value, fallback = null) {
  * - Replaces {tmdb_id}, {season}, and {episode} directly without re-parsing
  *   via `new URL()`, preserving exact parameter casing (autoPlay vs autoplay),
  *   Vidrift's hash-based fragment (#type=...), and 2Embed's `&s=` path quirk.
+ * - Optionally appends a verified provider startAt parameter when requested.
  *
  * @param {object|string} provider - Provider config object or provider ID.
  * @param {"movie"|"tv"} type - Content type.
  * @param {number|string} tmdbId - TMDB numeric ID.
  * @param {number|string} [season=1] - TV season number.
  * @param {number|string} [episode=1] - TV episode number.
+ * @param {{ startAtSec?: number }} [options] - Optional playback start options.
  * @returns {string} Ready-to-embed provider URL.
  */
-export function buildEmbedUrl(provider, type, tmdbId, season = 1, episode = 1) {
+export function buildEmbedUrl(provider, type, tmdbId, season = 1, episode = 1, options = {}) {
   const resolvedProvider = typeof provider === "string" ? getProvider(provider) : provider;
   if (!resolvedProvider) {
     throw new Error(`Unknown streaming provider: ${String(provider)}`);
@@ -46,15 +62,20 @@ export function buildEmbedUrl(provider, type, tmdbId, season = 1, episode = 1) {
     throw new Error(`Provider ${resolvedProvider.name} does not support ${normalizedType}.`);
   }
 
+  let builtUrl;
   if (normalizedType === "movie") {
-    return template.replace(/\{tmdb_id\}/g, safeTmdbId);
+    builtUrl = template.replace(/\{tmdb_id\}/g, safeTmdbId);
+  } else {
+    const safeSeason = encodeSegment(season, "1");
+    const safeEpisode = encodeSegment(episode, "1");
+    builtUrl = template
+      .replace(/\{tmdb_id\}/g, safeTmdbId)
+      .replace(/\{season\}/g, safeSeason)
+      .replace(/\{episode\}/g, safeEpisode);
   }
 
-  const safeSeason = encodeSegment(season, "1");
-  const safeEpisode = encodeSegment(episode, "1");
-
-  return template
-    .replace(/\{tmdb_id\}/g, safeTmdbId)
-    .replace(/\{season\}/g, safeSeason)
-    .replace(/\{episode\}/g, safeEpisode);
+  if (options?.startAtSec && resolvedProvider.startAtParam) {
+    return appendStartAt(builtUrl, resolvedProvider.startAtParam, options.startAtSec);
+  }
+  return builtUrl;
 }

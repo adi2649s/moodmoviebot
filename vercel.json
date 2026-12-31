@@ -17,6 +17,18 @@
       "destination": "/index.html"
     },
     {
+      "source": "/reels",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/party",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/party/(.*)",
+      "destination": "/index.html"
+    },
+    {
       "source": "/login",
       "destination": "/index.html"
     }

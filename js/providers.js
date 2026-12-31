@@ -48,6 +48,8 @@ export const PROVIDERS = [
     tvUrl: "https://vixsrc.to/tv/{tmdb_id}/{season}/{episode}?autoPlay=true&lang=en",
     requiresClick: false,
     sandboxCompatible: true,
+    startAtParam: "startAt",
+    progressOrigin: "https://vixsrc.to",
     startupTimeoutMs: 14000,
     notes: "Requires camelCase autoPlay=true and lang=en."
   },
@@ -63,6 +65,8 @@ export const PROVIDERS = [
     tvUrl: "https://vidlink.pro/tv/{tmdb_id}/{season}/{episode}?title=true&poster=true&autoplay=true&nextbutton=true&player=jw",
     requiresClick: false,
     sandboxCompatible: true,
+    startAtParam: "startAt",
+    progressOrigin: "https://vidlink.pro",
     startupTimeoutMs: 15000,
     notes: "Uses lowercase autoplay=true, player=jw, and nextbutton=true on TV."
   },
@@ -78,6 +82,8 @@ export const PROVIDERS = [
     tvUrl: "https://embed.vidrift.net/embed2/play#type=tv&id={tmdb_id}&season={season}&episode={episode}&autonext=0",
     requiresClick: false,
     sandboxCompatible: true,
+    progressOrigin: "https://embed.vidrift.net",
+    resumeMessage: "vidrift:resume",
     startupTimeoutMs: 15000,
     notes: "Hash-fragment router (#type=movie|tv); preserve fragment intact."
   },
@@ -93,6 +99,9 @@ export const PROVIDERS = [
     tvUrl: "https://vidfast.vc/tv/{tmdb_id}/{season}/{episode}?autoPlay=true",
     requiresClick: false,
     sandboxCompatible: true,
+    startAtParam: "startAt",
+    progressOrigin: "https://vidfast.vc",
+    progressOriginHosts: ["vidfast.vc", "vidfast.pro"],
     startupTimeoutMs: 32000,
     startupNote: "Allow 23–28 seconds for stream startup before switching.",
     notes: "Uses camelCase autoPlay=true and needs a longer startup timeout."
@@ -234,6 +243,21 @@ export const ORDERED_PROVIDERS = PROVIDER_PRIORITY_ORDER
 
 export function getProvider(id) {
   return PROVIDERS_BY_ID[String(id || "").toLowerCase()] || null;
+}
+
+export const PARTY_SYNC_PROVIDERS = ["ryze", "rakan", "vidrift", "naafiri"];
+
+export function isProviderSyncCapable(providerOrId) {
+  const provider = typeof providerOrId === "string" ? getProvider(providerOrId) : providerOrId;
+  return Boolean(provider && (provider.startAtParam || provider.resumeMessage));
+}
+
+export function getPreferredSyncProviderId(currentId = "") {
+  const current = getProvider(currentId);
+  if (current && current.sandboxCompatible && isProviderSyncCapable(current)) {
+    return current.id;
+  }
+  return PARTY_SYNC_PROVIDERS[0];
 }
 
 export function getNextProviderId(currentId, failedIds = new Set()) {
